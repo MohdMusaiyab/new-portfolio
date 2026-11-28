@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import experienceData from "@/app/data/experience.json";
-import { ChevronDown, MapPin, Briefcase } from "lucide-react";
+import { ChevronDown, MapPin } from "lucide-react";
 import type { IconType } from "react-icons";
 import {
   SiTypescript,
@@ -25,30 +25,35 @@ import {
   FaCode,
 } from "react-icons/fa6";
 
-const EXP_ICON_MAP: Record<string, IconType> = {
-  "Core Java": FaJava,
-  "SQL": FaDatabase,
-  "Cloud": FaAws,
-  "Debugging": FaCode,
-  "Production Support": FaServer,
-  "Agile": FaDiagramProject,
-  "Problem Solving": FaCode,
-  "System Design": FaDiagramProject,
-  "TypeScript": SiTypescript,
-  "React.js": SiReact,
-  "Redux Toolkit": SiRedux,
-  "Tailwind CSS": SiTailwindcss,
-  "Framer Motion": SiFramer,
-  "REST APIs": FaNetworkWired,
-  "Performance Opt": FaCode,
-  "Git": FaGitAlt,
-  "Jira": SiJira,
+interface ExpSkillMeta {
+  icon: IconType;
+  color: string;
+}
+
+const EXP_SKILL_META: Record<string, ExpSkillMeta> = {
+  "Core Java": { icon: FaJava, color: "#E76F00" },
+  "SQL": { icon: FaDatabase, color: "#336791" },
+  "Cloud": { icon: FaAws, color: "#FF9900" },
+  "Debugging": { icon: FaCode, color: "#EC4899" },
+  "Production Support": { icon: FaServer, color: "#8B5CF6" },
+  "Agile": { icon: FaDiagramProject, color: "#0052CC" },
+  "Problem Solving": { icon: FaCode, color: "#F59E0B" },
+  "System Design": { icon: FaDiagramProject, color: "#6366F1" },
+  "TypeScript": { icon: SiTypescript, color: "#3178C6" },
+  "React.js": { icon: SiReact, color: "#087EA4" },
+  "Redux Toolkit": { icon: SiRedux, color: "#764ABC" },
+  "Tailwind CSS": { icon: SiTailwindcss, color: "#06B6D4" },
+  "Framer Motion": { icon: SiFramer, color: "#0055FF" },
+  "REST APIs": { icon: FaNetworkWired, color: "#0284C7" },
+  "Performance Opt": { icon: FaCode, color: "#10B981" },
+  "Git": { icon: FaGitAlt, color: "#F05032" },
+  "Jira": { icon: SiJira, color: "#0052CC" },
 };
 
 export default function Experience() {
   const reduce = useReducedMotion();
-  // First item open by default for rich content discovery
-  const [expandedIndex, setExpandedIndex] = useState<number | null>(0);
+  // All items closed by default
+  const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
 
   const toggle = (idx: number) => {
     setExpandedIndex((prev) => (prev === idx ? null : idx));
@@ -180,16 +185,27 @@ export default function Experience() {
                             <h4 className="text-xs font-mono font-semibold uppercase tracking-wider text-zinc-400 mb-2.5">
                               Technologies
                             </h4>
-                            <div className="flex flex-wrap gap-1.5">
+                            <div className="flex flex-wrap gap-2">
                               {exp.skills.map((skill, sIdx) => {
-                                const Icon = EXP_ICON_MAP[skill] || FaCode;
+                                const meta = EXP_SKILL_META[skill] || {
+                                  icon: FaCode,
+                                  color: "#71717A",
+                                };
+                                const Icon = meta.icon;
                                 return (
                                   <span
                                     key={sIdx}
-                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-white text-zinc-700 border border-zinc-200/80 shadow-2xs"
+                                    className="group/skill relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-white text-zinc-700 border border-zinc-200/90 shadow-2xs hover:border-zinc-300 hover:bg-zinc-50/70 hover:shadow-xs hover:-translate-y-0.5 transition-all duration-200 cursor-default select-none"
                                   >
-                                    <Icon className="w-3.5 h-3.5 text-zinc-500" />
-                                    <span>{skill}</span>
+                                    <span
+                                      className="inline-flex items-center justify-center transition-transform duration-200 ease-out group-hover/skill:scale-125 group-hover/skill:-rotate-6"
+                                      style={{ color: meta.color }}
+                                    >
+                                      <Icon className="w-3.5 h-3.5 shrink-0" />
+                                    </span>
+                                    <span className="group-hover/skill:text-zinc-950 transition-colors">
+                                      {skill}
+                                    </span>
                                   </span>
                                 );
                               })}

@@ -9,6 +9,7 @@ import {
   Boxes,
   Layout,
   Cpu,
+  Bot,
 } from "lucide-react";
 import type { IconType } from "react-icons";
 import {
@@ -30,6 +31,8 @@ import {
   SiExpress,
   SiGin,
   SiSocketdotio,
+  SiGooglegemini,
+  SiGithubcopilot,
 } from "react-icons/si";
 import {
   FaNodeJs,
@@ -41,6 +44,7 @@ import {
   FaDiagramProject,
   FaCode,
   FaNetworkWired,
+  FaRobot,
 } from "react-icons/fa6";
 
 interface SkillItemMeta {
@@ -89,6 +93,11 @@ const SKILL_META: Record<string, SkillItemMeta> = {
   "RBAC Security": { icon: FaShieldHalved, color: "#10B981" },
   "Multi-tenant Architecture": { icon: FaServer, color: "#8B5CF6" },
   "DSA": { icon: FaCode, color: "#EC4899" },
+
+  // AI & Intelligence
+  "Google Gemini API": { icon: SiGooglegemini, color: "#1A73E8" },
+  "AI Integration": { icon: FaRobot, color: "#7C3AED" },
+  "GitHub Copilot": { icon: SiGithubcopilot, color: "#09090B" },
 };
 
 const CATEGORY_DISPLAY_NAMES: Record<string, string> = {
@@ -98,6 +107,7 @@ const CATEGORY_DISPLAY_NAMES: Record<string, string> = {
   "DevOps and Tools": "DevOps & Cloud",
   "Frontend Development": "Frontend",
   "Core Competencies": "Architecture",
+  "AI & Intelligence": "AI & Intelligence",
 };
 
 const CATEGORY_ICON_MAP: Record<
@@ -110,6 +120,7 @@ const CATEGORY_ICON_MAP: Record<
   "DevOps and Tools": Boxes,
   "Frontend Development": Layout,
   "Core Competencies": Cpu,
+  "AI & Intelligence": Bot,
 };
 
 export default function Skills() {

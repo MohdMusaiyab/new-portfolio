@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { FaGithub, FaLinkedinIn, FaXTwitter } from "react-icons/fa6";
-import { Copy, Check } from "lucide-react";
+import Image from "next/image";
+import { Copy, Check, MapPin, Cake } from "lucide-react";
 import BentoGallery from "./BentoGallery";
 
 const EMAIL_ADDRESS =
@@ -15,47 +16,164 @@ const LINKEDIN =
 const TWITTER =
   process.env.NEXT_PUBLIC_PERSONAL_TWITTER || "https://x.com/mohd_musaiyab";
 
-export default function Hero() {
-  const reduce = useReducedMotion();
-  const [copied, setCopied] = useState(false);
+// Put your portrait in /public and point this at it.
+const AVATAR_SRC = "/avatar.jpg";
+// Set your age to show it, or leave null to hide it.
+const AGE: number | null = null;
 
-  const handleCopyEmail = () => {
-    navigator.clipboard.writeText(EMAIL_ADDRESS);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+/**
+ * Hand-drawn underline. The stroke draws itself once on load, like a pen pass.
+ * Keep wrapped phrases short so they stay on one line.
+ */
+function Scribble({
+  children,
+  variant = "wave",
+  delay = 0.4,
+  className = "text-zinc-950",
+}: {
+  children: ReactNode;
+  variant?: "wave" | "underline" | "double";
+  delay?: number;
+  className?: string;
+}) {
+  const reduce = useReducedMotion();
+
+  const paths =
+    variant === "double"
+      ? ["M 3 6 C 50 2, 125 7, 197 4", "M 8 12 C 60 8, 140 13, 192 9"]
+      : variant === "underline"
+      ? ["M 3 9 C 55 3, 135 11, 197 5"]
+      : ["M 3 8 C 45 3, 90 10, 140 5 C 165 3, 185 7, 197 5"];
+
+  return (
+    <span className="relative inline-block whitespace-nowrap">
+      {children}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 200 16"
+        preserveAspectRatio="none"
+        className={`pointer-events-none absolute left-0 -bottom-1 h-2.5 w-full overflow-visible ${className}`}
+      >
+        {paths.map((d, i) => (
+          <motion.path
+            key={d}
+            d={d}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+            initial={reduce ? false : { pathLength: 0 }}
+            animate={{ pathLength: 1 }}
+            transition={{
+              duration: 0.6,
+              delay: delay + i * 0.15,
+              ease: [0.16, 1, 0.3, 1],
+            }}
+          />
+        ))}
+      </svg>
+    </span>
+  );
+}
+
+const SOCIAL_LINKS = [
+  {
+    name: "GitHub",
+    url: GITHUB,
+    icon: FaGithub,
+    colorClass: "group-hover:text-[#181717]",
+    hoverBorder: "hover:border-zinc-400",
+  },
+  {
+    name: "LinkedIn",
+    url: LINKEDIN,
+    icon: FaLinkedinIn,
+    colorClass: "group-hover:text-[#0A66C2]",
+    hoverBorder: "hover:border-[#0A66C2]/40",
+  },
+  {
+    name: "X (Twitter)",
+    url: TWITTER,
+    icon: FaXTwitter,
+    colorClass: "group-hover:text-[#09090b]",
+    hoverBorder: "hover:border-zinc-400",
+  },
+];
+
+export default function Hero() {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, []);
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(EMAIL_ADDRESS);
+      setCopied(true);
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard blocked (non-HTTPS or permissions): fall back to mail client.
+      window.location.href = `mailto:${EMAIL_ADDRESS}`;
+    }
   };
 
   return (
-    <section id="about" className="relative w-full bg-white pt-16 pb-10 sm:pt-20 sm:pb-12 border-b border-zinc-100">
-      <motion.div
-        initial={reduce ? false : { opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-        className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8"
-      >
-        {/* Compact Personal Bento Photo Grid */}
-        <BentoGallery />
+    <section
+      id="about"
+      className="relative w-full bg-white pt-16 pb-10 sm:pt-24 sm:pb-14 border-b border-zinc-100"
+    >
+      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+        {/* Who */}
+        <div className="flex items-center gap-4">
+          <Image
+            src={AVATAR_SRC}
+            alt="Portrait of Mohd Musaiyab"
+            width={128}
+            height={128}
+            priority
+            className="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl object-cover ring-1 ring-zinc-200"
+          />
+          <div className="min-w-0">
+            <p className="text-lg sm:text-xl font-semibold tracking-tight text-zinc-950 font-sans leading-tight">
+              Mohd Musaiyab
+            </p>
+            <p className="mt-0.5 text-sm text-zinc-500 font-sans">
+              Full-Stack &amp; Systems Engineer
+            </p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500 font-sans">
+              <span className="inline-flex items-center gap-1">
+                <MapPin className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
+                Pune, India
+              </span>
+              {AGE !== null && (
+                <span className="inline-flex items-center gap-1">
+                  <Cake className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
+                  {AGE} years old
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
 
-        {/* Identity & Role */}
-        <h1 className="text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-zinc-950 font-sans leading-[1.2]">
-          Mohd Musaiyab
+        {/* The one thing to remember */}
+        <h1 className="mt-6 max-w-[30ch] text-2xl sm:text-3xl md:text-[32px] font-semibold tracking-[-0.025em] leading-[1.28] text-zinc-950 font-sans">
+          I like to build things around <Scribble className="text-zinc-950">problems I observe</Scribble> and fix them with clean, practical software.
         </h1>
 
-        <p className="mt-1.5 text-base sm:text-lg font-normal text-zinc-500 tracking-tight font-sans">
-          Systems &amp; Full-Stack Engineer · Pune, India
+        {/* Proof, in plain words */}
+        <p className="mt-4 max-w-[62ch] text-[15px] sm:text-base leading-[1.7] text-zinc-600 font-sans">
+          Most of my projects start right from noticing an everyday inefficiency or real-world friction. I work across the stack with <strong className="font-medium text-zinc-900">Go, Node.js, TypeScript, and Next.js</strong> — moving comfortably from event-driven backend services to clean, responsive interfaces.
         </p>
 
-        {/* Concise Narrative */}
-        <p className="mt-4 text-[15px] sm:text-base leading-[1.7] text-zinc-600 max-w-[62ch] font-sans">
-          I build distributed backend systems in Go, event-driven pipelines, and
-          clean, responsive web applications with Next.js and TypeScript.
-          Currently working as a Systems Engineer at{" "}
-          <strong className="font-medium text-zinc-900">Infosys</strong>, focused
-          on production reliability, database logic, and scalable architectures.
-        </p>
-
-        {/* Action Controls & Direct Links */}
-        <div className="mt-6 sm:mt-7 flex flex-wrap items-center gap-3">
+        {/* Actions */}
+        <div className="mt-7 flex flex-wrap items-center gap-3">
           <a
             href="#contact"
             className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-zinc-950 text-white text-sm font-medium hover:bg-zinc-800 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
@@ -66,80 +184,60 @@ export default function Hero() {
           <button
             type="button"
             onClick={handleCopyEmail}
-            aria-label={copied ? "Email address copied" : `Copy email address ${EMAIL_ADDRESS}`}
+            aria-label={
+              copied ? "Email address copied" : `Copy email address ${EMAIL_ADDRESS}`
+            }
             className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg border border-zinc-200 bg-white text-zinc-700 text-sm hover:bg-zinc-50 hover:text-zinc-950 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
           >
             {copied ? (
               <>
                 <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-                <span className="font-mono text-xs text-emerald-700">Copied</span>
+                <span className="text-sm text-emerald-700">Copied</span>
               </>
             ) : (
               <>
                 <Copy className="w-3.5 h-3.5 text-zinc-400" aria-hidden="true" />
-                <span className="font-mono text-xs">{EMAIL_ADDRESS}</span>
+                <span className="text-sm">{EMAIL_ADDRESS}</span>
               </>
             )}
           </button>
 
-          <div className="flex items-center gap-1 sm:ml-2">
-            <a
-              href={GITHUB}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="GitHub profile"
-              className="p-2 rounded-md text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
-            >
-              <FaGithub className="w-4 h-4" aria-hidden="true" />
-            </a>
-            <a
-              href={LINKEDIN}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="LinkedIn profile"
-              className="p-2 rounded-md text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
-            >
-              <FaLinkedinIn className="w-4 h-4" aria-hidden="true" />
-            </a>
-            <a
-              href={TWITTER}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="X (Twitter) profile"
-              className="p-2 rounded-md text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
-            >
-              <FaXTwitter className="w-4 h-4" aria-hidden="true" />
-            </a>
+          <div className="flex items-center gap-2 sm:ml-1">
+            {SOCIAL_LINKS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <a
+                  key={item.name}
+                  href={item.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`${item.name} profile`}
+                  className={`group relative inline-flex items-center justify-center w-9 h-9 rounded-xl border border-zinc-200/90 bg-white text-zinc-500 shadow-2xs hover:shadow-xs hover:-translate-y-0.5 ${item.hoverBorder} transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950`}
+                >
+                  <span
+                    className={`inline-flex items-center justify-center transition-all duration-200 ease-out group-hover:scale-125 group-hover:-rotate-6 ${item.colorClass}`}
+                  >
+                    <Icon className="w-4 h-4" aria-hidden="true" />
+                  </span>
+
+                  {/* Micro-tooltip */}
+                  <span
+                    role="tooltip"
+                    className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-md bg-zinc-950 text-[11px] font-mono font-medium text-white shadow-sm opacity-0 -translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-150 z-20 whitespace-nowrap"
+                  >
+                    {item.name}
+                  </span>
+                </a>
+              );
+            })}
           </div>
         </div>
 
-        {/* Technical Focus & Core Tooling Breakdown */}
-        <div className="mt-10 sm:mt-12 pt-7 sm:pt-8 border-t border-zinc-200/60 grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
-          <div>
-            <h2 className="text-xs font-mono uppercase tracking-wider text-zinc-400 font-medium">
-              Core Architecture
-            </h2>
-            <p className="mt-1.5 text-zinc-900 font-medium font-sans">
-              Distributed Systems &amp; Concurrency
-            </p>
-            <p className="mt-0.5 text-xs text-zinc-500 leading-relaxed font-sans">
-              Go worker pools, Redis Pub/Sub, relational schemas &amp; low-latency event pipelines.
-            </p>
-          </div>
-
-          <div>
-            <h2 className="text-xs font-mono uppercase tracking-wider text-zinc-400 font-medium">
-              Primary Tooling
-            </h2>
-            <p className="mt-1.5 text-zinc-900 font-medium font-sans">
-              Go · Redis · PostgreSQL · Next.js
-            </p>
-            <p className="mt-0.5 text-xs text-zinc-500 leading-relaxed font-sans">
-              Strict TypeScript architectures, Docker containers, and responsive user interfaces.
-            </p>
-          </div>
+        {/* Photos come after the words */}
+        <div className="mt-12 sm:mt-14">
+          <BentoGallery />
         </div>
-      </motion.div>
+      </div>
     </section>
   );
 }

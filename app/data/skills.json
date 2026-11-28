@@ -63,6 +63,15 @@
         { "name": "Multi-tenant Architecture", "icon": "FaUsers" },
         { "name": "DSA", "icon": "FaMicrochip" }
       ]
+    },
+    {
+      "name": "AI & Intelligence",
+      "url": "https://document360.com/wp-content/uploads/2023/06/Introduction-to-APIs-1200x683.png",
+      "skills": [
+        { "name": "Google Gemini API", "icon": "SiGooglegemini" },
+        { "name": "AI Integration", "icon": "FaRobot" },
+        { "name": "GitHub Copilot", "icon": "SiGithubcopilot" }
+      ]
     }
   ]
 }

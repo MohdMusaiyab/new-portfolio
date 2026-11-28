@@ -11,6 +11,101 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
+import type { IconType } from "react-icons";
+import {
+  SiGo,
+  SiRedis,
+  SiDocker,
+  SiPrometheus,
+  SiGrafana,
+  SiNextdotjs,
+  SiSocketdotio,
+  SiPostgresql,
+  SiGin,
+  SiReact,
+  SiMongodb,
+  SiRedux,
+  SiTypescript,
+  SiTailwindcss,
+  SiExpress,
+  SiPrisma,
+  SiFramer,
+  SiSupabase,
+  SiFirebase,
+  SiFlutter,
+  SiZod,
+  SiBootstrap,
+  SiGooglegemini,
+  SiJsonwebtokens,
+  SiResend,
+} from "react-icons/si";
+import {
+  FaAws,
+  FaNodeJs,
+  FaCss3Alt,
+  FaShieldHalved,
+  FaCode,
+} from "react-icons/fa6";
+
+interface TechMeta {
+  icon: IconType;
+  color: string;
+}
+
+const TECH_META_MAP: Record<string, TechMeta> = {
+  // Go & Backend
+  "Go": { icon: SiGo, color: "#00ADD8" },
+  "Gin Gonic": { icon: SiGin, color: "#00ADD8" },
+  "GORM": { icon: SiGo, color: "#00ADD8" },
+  "Node.js": { icon: FaNodeJs, color: "#5FA04E" },
+  "Node JS": { icon: FaNodeJs, color: "#5FA04E" },
+  "Express": { icon: SiExpress, color: "#18181B" },
+  "Express JS": { icon: SiExpress, color: "#18181B" },
+
+  // Databases & Caches
+  "Redis": { icon: SiRedis, color: "#DC382D" },
+  "PostgreSQL": { icon: SiPostgresql, color: "#4169E1" },
+  "Aiven PostgreSQL": { icon: SiPostgresql, color: "#4169E1" },
+  "MongoDB": { icon: SiMongodb, color: "#13AA52" },
+  "Prisma": { icon: SiPrisma, color: "#2D3748" },
+  "Prisma ORM": { icon: SiPrisma, color: "#2D3748" },
+
+  // DevOps & Observability
+  "Docker": { icon: SiDocker, color: "#2496ED" },
+  "Prometheus": { icon: SiPrometheus, color: "#E6522C" },
+  "Grafana": { icon: SiGrafana, color: "#F46800" },
+  "AWS S3": { icon: FaAws, color: "#FF9900" },
+
+  // Realtime & Auth & APIs
+  "WebSockets": { icon: SiSocketdotio, color: "#0A0A0A" },
+  "Web Sockets": { icon: SiSocketdotio, color: "#0A0A0A" },
+  "Socket.IO": { icon: SiSocketdotio, color: "#010101" },
+  "JWT": { icon: SiJsonwebtokens, color: "#000000" },
+  "NextAuth": { icon: FaShieldHalved, color: "#09090B" },
+  "Zod": { icon: SiZod, color: "#3068B7" },
+  "Resend": { icon: SiResend, color: "#000000" },
+  "Google Gemini API": { icon: SiGooglegemini, color: "#1A73E8" },
+
+  // Frontend & Mobile
+  "TypeScript": { icon: SiTypescript, color: "#3178C6" },
+  "React": { icon: SiReact, color: "#087EA4" },
+  "React 19": { icon: SiReact, color: "#087EA4" },
+  "React.JS": { icon: SiReact, color: "#087EA4" },
+  "Next.js": { icon: SiNextdotjs, color: "#09090B" },
+  "Next.js 14": { icon: SiNextdotjs, color: "#09090B" },
+  "Next.js 16": { icon: SiNextdotjs, color: "#09090B" },
+  "NextJS": { icon: SiNextdotjs, color: "#09090B" },
+  "Redux": { icon: SiRedux, color: "#764ABC" },
+  "Redux Toolkit": { icon: SiRedux, color: "#764ABC" },
+  "Tailwind CSS": { icon: SiTailwindcss, color: "#06B6D4" },
+  "TailwindCSS": { icon: SiTailwindcss, color: "#06B6D4" },
+  "Framer Motion": { icon: SiFramer, color: "#0055FF" },
+  "Flutter": { icon: SiFlutter, color: "#02569B" },
+  "Supabase": { icon: SiSupabase, color: "#3ECF8E" },
+  "Firebase": { icon: SiFirebase, color: "#FFCA28" },
+  "Bootstrap": { icon: SiBootstrap, color: "#7952B3" },
+  "Vanilla CSS": { icon: FaCss3Alt, color: "#1572B6" },
+};
 
 const INITIAL_COUNT = 4;
 type ProjectItem = (typeof projectsData.projects)[number];
@@ -31,7 +126,10 @@ function ProjectCard({ project, idx }: { project: ProjectItem; idx: number }) {
 
   const images = project.images || [];
   const currentImage = images[activeImageIdx] || images[0] || null;
-  const hasVideo = "videoDemo" in project && Boolean(project.videoDemo);
+  const videoDemo =
+    "videoDemo" in project && typeof project.videoDemo === "string"
+      ? project.videoDemo
+      : undefined;
   const primaryUrl = project.liveSite || project.githubRepo || "#";
   const backdropUrl = PROJECT_BACKDROPS[idx % PROJECT_BACKDROPS.length];
 
@@ -112,16 +210,32 @@ function ProjectCard({ project, idx }: { project: ProjectItem; idx: number }) {
             {project.description}
           </p>
 
-          {/* Clean Tech Skill Chips */}
+          {/* Clean Tech Skill Chips with Authentic Brand Icons and Spring Hover Physics */}
           <div className="pt-1 flex flex-wrap gap-1.5">
-            {project.techStack.map((tech) => (
-              <span
-                key={tech}
-                className="px-2 py-0.5 rounded-md text-[11px] font-mono font-medium bg-zinc-100 text-zinc-700 border border-zinc-200/60"
-              >
-                {tech}
-              </span>
-            ))}
+            {project.techStack.map((tech) => {
+              const meta = TECH_META_MAP[tech] || {
+                icon: FaCode,
+                color: "#71717A",
+              };
+              const Icon = meta.icon;
+
+              return (
+                <span
+                  key={tech}
+                  className="group/tech relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono font-medium bg-white text-zinc-700 border border-zinc-200/90 shadow-2xs hover:border-zinc-300 hover:bg-zinc-50/70 hover:shadow-xs hover:-translate-y-0.5 transition-all duration-200 cursor-default select-none"
+                >
+                  <span
+                    className="inline-flex items-center justify-center transition-transform duration-200 ease-out group-hover/tech:scale-125 group-hover/tech:-rotate-6"
+                    style={{ color: meta.color }}
+                  >
+                    <Icon className="w-3 h-3 shrink-0" />
+                  </span>
+                  <span className="group-hover/tech:text-zinc-950 transition-colors">
+                    {tech}
+                  </span>
+                </span>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -154,9 +268,9 @@ function ProjectCard({ project, idx }: { project: ProjectItem; idx: number }) {
           )}
         </div>
 
-        {hasVideo && (
+        {videoDemo && (
           <a
-            href={(project as any).videoDemo}
+            href={videoDemo}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1 text-zinc-500 hover:text-zinc-950 transition-colors"

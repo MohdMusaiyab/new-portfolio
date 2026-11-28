@@ -8,7 +8,6 @@ import DefaultGithubActivity from "./GithubActivity";
 import Education from "./Education";
 import Skills from "./Skills";
 import Contact from "./Contact";
-import PlankieMascot from "./PlankieMascot";
 
 export default function DefaultExperienceLayout() {
   return (
