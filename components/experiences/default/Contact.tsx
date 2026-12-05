@@ -89,7 +89,7 @@ export default function DefaultContact() {
   };
 
   return (
-    <section id="contact" className="w-full py-10 sm:py-14 bg-white">
+    <section id="contact" className="w-full pt-10 sm:pt-14 pb-20 sm:pb-28 bg-white border-t border-zinc-100/60">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between pb-4 sm:pb-5 border-b border-zinc-100">
           <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-950 font-sans">
@@ -296,6 +296,11 @@ export default function DefaultContact() {
               </div>
             </form>
           </motion.div>
+        </div>
+
+        {/* Footer */}
+        <div className="mt-14 sm:mt-18 pt-8 border-t border-zinc-100 flex items-center justify-center text-center text-xs font-mono text-zinc-500">
+          <p>© 2026 Mohd Musaiyab. All rights reserved.</p>
         </div>
       </div>
     </section>

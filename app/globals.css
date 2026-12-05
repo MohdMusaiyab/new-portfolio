@@ -134,3 +134,10 @@ html {
 .react-activity-calendar__tooltip-arrow {
   fill: #09090b !important;
 }
+
+/* ─── View Transitions for Theme Switching ──────────────────────────────────── */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.25s;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}

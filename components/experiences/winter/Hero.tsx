@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { ArrowUpRight, FileText } from "lucide-react";
 
 const ROLES = [
   "Backend Architect",
@@ -9,6 +10,9 @@ const ROLES = [
   "Distributed Systems",
   "API Design Specialist",
 ];
+
+const RESUME_URL =
+  "https://drive.google.com/file/d/11X8VhMCoTkK1Fjplx5CLuSFDGLSoldA_/view?usp=sharing";
 
 export default function Hero() {
   const [roleIdx, setRoleIdx] = useState(0);
@@ -53,7 +57,7 @@ export default function Hero() {
           }
         }
       `}</style>
-      <section className="relative w-full min-h-dvh flex flex-col items-center justify-center overflow-hidden bg-[#080808] pt-20">
+      <section id="about" className="relative w-full min-h-dvh flex flex-col items-center justify-center overflow-hidden bg-[#080808] pt-20">
         {}
         <motion.div
           initial={{ scale: 1.1, opacity: 0 }}
@@ -135,13 +139,23 @@ export default function Hero() {
               delay: 0.75,
               ease: [0.19, 1, 0.22, 1],
             }}
-            className="flex flex-wrap items-center justify-center gap-3 md:gap-4 winter-buttons"
+            className="flex flex-col items-center justify-center gap-2.5 winter-buttons"
           >
             <a
               href="#projects"
               className="winter-btn inline-flex items-center justify-center gap-2 px-4 md:px-6 py-2.5 md:py-3 font-mono text-[9px] md:text-xs tracking-[0.14em] md:tracking-[0.22em] uppercase bg-white text-black border border-white/80 hover:bg-transparent hover:text-white hover:border-white transition-all duration-300"
             >
               Explore
+            </a>
+            <a
+              href={RESUME_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="group inline-flex items-center gap-1.5 px-3 py-1 bg-black/50 border border-white/30 hover:border-white/80 hover:bg-white/10 text-white font-mono text-[9px] md:text-[10px] tracking-[0.24em] uppercase transition-all duration-300 shadow-sm"
+            >
+              <FileText className="w-3 h-3 text-white/90 group-hover:text-white transition-colors" />
+              <span className="font-medium text-white/90 group-hover:text-white">Resume</span>
+              <ArrowUpRight className="w-3 h-3 text-white/90 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
             </a>
           </motion.div>
 

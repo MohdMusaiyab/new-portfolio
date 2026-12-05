@@ -52,8 +52,8 @@ const EXP_SKILL_META: Record<string, ExpSkillMeta> = {
 
 export default function Experience() {
   const reduce = useReducedMotion();
-  // All items closed by default
-  const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
+  // Most recent role expanded by default for immediate recruiter visibility
+  const [expandedIndex, setExpandedIndex] = useState<number | null>(0);
 
   const toggle = (idx: number) => {
     setExpandedIndex((prev) => (prev === idx ? null : idx));

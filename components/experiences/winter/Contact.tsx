@@ -484,9 +484,9 @@ export default function Contact() {
               background: `linear-gradient(to right, transparent, ${WA(0.08)} 50%, transparent)`,
             }}
           />
-          <div className="flex items-center justify-between mt-8 ">
+          <div className="flex items-center justify-center text-center mt-8">
             <span
-              className="font-dm-mono text-[10px]  tracking-[0.3em] uppercase"
+              className="font-dm-mono text-[10px] tracking-[0.3em] uppercase"
               style={{ color: "white" }}
             >
               © 2026 Mohd Musaiyab

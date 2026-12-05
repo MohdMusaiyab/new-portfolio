@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useExperience } from "@/store/useExperience";
 
 const DefaultExperience = dynamic(
@@ -18,12 +19,20 @@ const WinterExperience = dynamic(
   },
 );
 
+const emptySubscribe = () => () => {};
+
 export default function Home() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
   const { activeExperience } = useExperience();
 
   useEffect(() => {
-    setMounted(true);
+    // Preload both experience bundles so switching between themes is instantaneous
+    import("@/components/experiences/default/index");
+    import("@/components/experiences/winter/index");
   }, []);
 
   useEffect(() => {
@@ -50,11 +59,22 @@ export default function Home() {
           : "bg-[#09090b] text-[#f8fafc]"
       }`}
     >
-      {activeExperience === "default" ? (
-        <DefaultExperience />
-      ) : (
-        <WinterExperience />
-      )}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={activeExperience}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2, ease: "easeOut" }}
+          className="w-full"
+        >
+          {activeExperience === "default" ? (
+            <DefaultExperience />
+          ) : (
+            <WinterExperience />
+          )}
+        </motion.div>
+      </AnimatePresence>
     </main>
   );
 }

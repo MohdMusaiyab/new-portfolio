@@ -161,6 +161,16 @@ function ProjectCard({ project, idx }: { project: ProjectItem; idx: number }) {
             <div className="absolute inset-0 bg-white/30 backdrop-blur-[1px] transition-opacity duration-300 group-hover:bg-white/15" />
           </div>
 
+          {/* Screenshot Pagination Pill (if multiple screenshots exist) */}
+          {images.length > 1 && (
+            <span
+              className="absolute top-2.5 right-4 z-20 px-2 py-0.5 rounded-md bg-white/95 border border-zinc-200/90 font-mono text-[10px] font-medium text-zinc-600 shadow-2xs backdrop-blur-xs select-none pointer-events-none"
+              title={`${images.length} screenshots available`}
+            >
+              {activeImageIdx + 1} / {images.length}
+            </span>
+          )}
+
           {/* Foreground Project Screenshot Mockup (Sits on top at z-10) */}
           {currentImage ? (
             <div
@@ -209,6 +219,21 @@ function ProjectCard({ project, idx }: { project: ProjectItem; idx: number }) {
           <p className="text-sm text-zinc-600 leading-relaxed font-sans">
             {project.description}
           </p>
+
+          {/* Architectural Key Highlights */}
+          {Array.isArray(project.keyPoints) && project.keyPoints.length > 0 && (
+            <ul className="space-y-1.5 pt-1 text-xs text-zinc-600 font-sans list-none m-0 p-0">
+              {project.keyPoints.slice(0, 3).map((point, pIdx) => (
+                <li key={pIdx} className="flex items-start gap-2 leading-relaxed">
+                  <span
+                    className="w-1.5 h-1.5 rounded-full bg-zinc-300 mt-1.5 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          )}
 
           {/* Clean Tech Skill Chips with Authentic Brand Icons and Spring Hover Physics */}
           <div className="pt-1 flex flex-wrap gap-1.5">

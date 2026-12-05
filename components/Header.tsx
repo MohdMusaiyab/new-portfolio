@@ -1,28 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useExperience } from "@/store/useExperience";
 import { Sun, Snowflake } from "lucide-react";
 
-/* ── Light / Default Theme Navigation (Custom Ordering & Naming) ── */
-const LIGHT_NAV = [
+/* ── Unified Navigation (Shared Order Across Light & Winter Themes) ── */
+const NAV_ITEMS = [
   { label: "About", href: "/#about", id: "about" },
   { label: "Projects", href: "/#projects", id: "projects" },
   { label: "Github", href: "/#github-activity", id: "github-activity" },
   { label: "Work", href: "/#experience", id: "experience" },
   { label: "Skills", href: "/#skills", id: "skills" },
   { label: "Education", href: "/#education", id: "education" },
-  { label: "Contact", href: "/#contact", id: "contact" },
-] as const;
-
-/* ── Winter / Dark Theme Navigation (Original Sequence Preserved) ── */
-const WINTER_NAV = [
-  { label: "Experience", href: "/#experience", id: "experience" },
-  { label: "Projects", href: "/#projects", id: "projects" },
-  { label: "Education", href: "/#education", id: "education" },
-  { label: "Skills", href: "/#skills", id: "skills" },
   { label: "Contact", href: "/#contact", id: "contact" },
 ] as const;
 
@@ -149,21 +140,13 @@ function IconGitCommit() {
   );
 }
 
-const LIGHT_MOB_NAV = [
+const MOB_NAV_ITEMS = [
   { label: "About", href: "/#about", id: "about", Icon: IconUser },
   { label: "Projects", href: "/#projects", id: "projects", Icon: IconBriefcase },
   { label: "Github", href: "/#github-activity", id: "github-activity", Icon: IconGitCommit },
   { label: "Work", href: "/#experience", id: "experience", Icon: IconTimeline },
   { label: "Skills", href: "/#skills", id: "skills", Icon: IconStar },
   { label: "Education", href: "/#education", id: "education", Icon: IconGraduate },
-  { label: "Contact", href: "/#contact", id: "contact", Icon: IconMail },
-] as const;
-
-const WINTER_MOB_NAV = [
-  { label: "Experience", href: "/#experience", id: "experience", Icon: IconTimeline },
-  { label: "Projects", href: "/#projects", id: "projects", Icon: IconBriefcase },
-  { label: "Education", href: "/#education", id: "education", Icon: IconGraduate },
-  { label: "Skills", href: "/#skills", id: "skills", Icon: IconStar },
   { label: "Contact", href: "/#contact", id: "contact", Icon: IconMail },
 ] as const;
 
@@ -212,27 +195,56 @@ function ThemedLogo({ isLight }: { isLight: boolean }) {
   );
 }
 
+const emptySubscribe = () => () => {};
+
 export default function Header() {
   const { activeExperience, setExperience } = useExperience();
   const isLight = activeExperience === "default";
   const [scrolled, setScrolled] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
   const [active, setActive] = useState<string>("");
   const raf = useRef<number | null>(null);
 
-  const currentNav = isLight ? LIGHT_NAV : WINTER_NAV;
-  const currentMobNav = isLight ? LIGHT_MOB_NAV : WINTER_MOB_NAV;
+  const currentNav = NAV_ITEMS;
+  const currentMobNav = MOB_NAV_ITEMS;
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const handleThemeChange = (next: "default" | "winter") => {
+    if (activeExperience === next) return;
+
+    if (typeof document !== "undefined" && "startViewTransition" in document) {
+      (
+        document as unknown as {
+          startViewTransition: (cb: () => void) => void;
+        }
+      ).startViewTransition(() => {
+        setExperience(next);
+      });
+    } else {
+      setExperience(next);
+    }
+  };
 
   useEffect(() => {
     const onScroll = () => {
       if (raf.current) cancelAnimationFrame(raf.current);
       raf.current = requestAnimationFrame(() => {
         setScrolled(window.scrollY > 20);
-        const ids = (isLight ? LIGHT_NAV : WINTER_NAV).map((n) => n.id);
+
+        // If scrolled to (or within 80px of) the bottom of the page, activate Contact
+        const isNearBottom =
+          window.innerHeight + window.scrollY >=
+          document.documentElement.scrollHeight - 80;
+
+        if (isNearBottom) {
+          setActive("contact");
+          return;
+        }
+
+        const ids = NAV_ITEMS.map((n) => n.id);
         for (let i = ids.length - 1; i >= 0; i--) {
           const el = document.getElementById(ids[i]);
           if (el && el.getBoundingClientRect().top <= 140) {
@@ -248,7 +260,7 @@ export default function Header() {
       window.removeEventListener("scroll", onScroll);
       if (raf.current) cancelAnimationFrame(raf.current);
     };
-  }, [isLight]);
+  }, []);
 
   if (!mounted) return null;
 
@@ -265,11 +277,7 @@ export default function Header() {
             : "bg-transparent border-b border-transparent"
         }`}
       >
-        <div
-          className={`mx-auto w-full flex items-center justify-between h-full relative ${
-            isLight ? "max-w-4xl px-4 sm:px-6 lg:px-8" : "px-6 lg:px-12"
-          }`}
-        >
+        <div className="mx-auto w-full flex items-center justify-between h-full relative max-w-4xl px-4 sm:px-6 lg:px-8">
           {/* Left: Brand Logo */}
           <Link
             href="/"
@@ -281,11 +289,7 @@ export default function Header() {
 
           {/* Center: Navigation */}
           <nav className="absolute left-1/2 -translate-x-1/2 hidden lg:block">
-            <ul
-              className={`flex items-center ${
-                isLight ? "gap-6" : "gap-8"
-              } list-none m-0 p-0`}
-            >
+            <ul className="flex items-center gap-5 sm:gap-6 list-none m-0 p-0">
               {currentNav.map(({ label, href, id }) => {
                 const isActive = active === id;
                 return (
@@ -318,40 +322,71 @@ export default function Header() {
           {/* Right: Theme Switcher via Icons */}
           <div className="flex items-center">
             <div
-              className={`flex items-center p-1 rounded-full border transition-colors ${
+              className={`relative flex items-center p-1 rounded-full border transition-all duration-300 ${
                 isLight
-                  ? "border-zinc-200 bg-zinc-100/80 text-zinc-600"
-                  : "border-white/15 bg-white/5 text-white/70"
+                  ? "border-zinc-200/80 bg-zinc-100/80 text-zinc-600 shadow-2xs"
+                  : "border-white/15 bg-white/5 text-white/70 shadow-inner"
               }`}
               role="group"
               aria-label="Theme switcher"
             >
-              <button
+              <motion.button
                 type="button"
-                onClick={() => setExperience("default")}
+                whileTap={{ scale: 0.88 }}
+                whileHover={{ scale: 1.05 }}
+                onClick={() => handleThemeChange("default")}
                 aria-label="Switch to Light theme"
                 title="Light theme"
-                className={`p-1.5 rounded-full transition-all duration-200 cursor-pointer ${
+                className={`relative z-10 p-1.5 rounded-full transition-colors duration-200 cursor-pointer flex items-center justify-center ${
                   isLight
-                    ? "bg-white text-zinc-950 shadow-2xs"
+                    ? "text-zinc-950 font-medium"
                     : "text-white/50 hover:text-white"
                 }`}
               >
-                <Sun size={15} />
-              </button>
-              <button
+                {isLight && (
+                  <motion.div
+                    layoutId="desktop-active-theme"
+                    className="absolute inset-0 rounded-full bg-white shadow-2xs border border-zinc-200/50 z-[-1]"
+                    transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                  />
+                )}
+                <motion.span
+                  animate={{ rotate: isLight ? 0 : 30, scale: isLight ? 1 : 0.88 }}
+                  transition={{ type: "spring", stiffness: 350, damping: 22 }}
+                  className="inline-flex items-center justify-center"
+                >
+                  <Sun size={15} />
+                </motion.span>
+              </motion.button>
+
+              <motion.button
                 type="button"
-                onClick={() => setExperience("winter")}
+                whileTap={{ scale: 0.88 }}
+                whileHover={{ scale: 1.05 }}
+                onClick={() => handleThemeChange("winter")}
                 aria-label="Switch to Winter theme"
                 title="Winter theme"
-                className={`p-1.5 rounded-full transition-all duration-200 cursor-pointer ${
+                className={`relative z-10 p-1.5 rounded-full transition-colors duration-200 cursor-pointer flex items-center justify-center ${
                   !isLight
-                    ? "bg-white text-zinc-950 shadow-2xs"
+                    ? "text-white font-medium"
                     : "text-zinc-400 hover:text-zinc-900"
                 }`}
               >
-                <Snowflake size={15} />
-              </button>
+                {!isLight && (
+                  <motion.div
+                    layoutId="desktop-active-theme"
+                    className="absolute inset-0 rounded-full bg-white/20 border border-white/25 shadow-sm backdrop-blur-xs z-[-1]"
+                    transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                  />
+                )}
+                <motion.span
+                  animate={{ rotate: !isLight ? 0 : -30, scale: !isLight ? 1 : 0.88 }}
+                  transition={{ type: "spring", stiffness: 350, damping: 22 }}
+                  className="inline-flex items-center justify-center"
+                >
+                  <Snowflake size={15} />
+                </motion.span>
+              </motion.button>
             </div>
           </div>
         </div>
@@ -394,19 +429,32 @@ export default function Header() {
           })}
 
           {/* Mobile Theme Toggle Icon */}
-          <button
+          <motion.button
             type="button"
-            onClick={() => setExperience(isLight ? "winter" : "default")}
-            className={`p-1.5 rounded-full transition-all ml-1 cursor-pointer ${
+            whileTap={{ scale: 0.85 }}
+            whileHover={{ scale: 1.08 }}
+            onClick={() => handleThemeChange(isLight ? "winter" : "default")}
+            className={`relative p-2 rounded-full transition-colors ml-1 cursor-pointer overflow-hidden flex items-center justify-center ${
               isLight
-                ? "bg-zinc-100 text-zinc-800 hover:bg-zinc-200"
-                : "bg-white/10 text-white hover:bg-white/20"
+                ? "bg-zinc-100/90 text-zinc-800 hover:bg-zinc-200/90 hover:text-zinc-950 border border-zinc-200/60"
+                : "bg-white/10 text-white hover:bg-white/20 border border-white/15"
             }`}
             title={isLight ? "Switch to Winter theme" : "Switch to Light theme"}
             aria-label={isLight ? "Switch to Winter theme" : "Switch to Light theme"}
           >
-            {isLight ? <Snowflake size={16} /> : <Sun size={16} />}
-          </button>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={isLight ? "sun-mode-active" : "winter-mode-active"}
+                initial={{ rotate: -80, opacity: 0, scale: 0.6 }}
+                animate={{ rotate: 0, opacity: 1, scale: 1 }}
+                exit={{ rotate: 80, opacity: 0, scale: 0.6 }}
+                transition={{ type: "spring", stiffness: 450, damping: 26 }}
+                className="inline-flex items-center justify-center"
+              >
+                {isLight ? <Snowflake size={16} /> : <Sun size={16} />}
+              </motion.span>
+            </AnimatePresence>
+          </motion.button>
         </div>
       </nav>
     </>

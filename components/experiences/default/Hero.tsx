@@ -4,8 +4,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { FaGithub, FaLinkedinIn, FaXTwitter } from "react-icons/fa6";
 import Image from "next/image";
-import { Copy, Check, MapPin, Cake } from "lucide-react";
+import { Copy, Check, MapPin, Cake, ArrowUpRight } from "lucide-react";
 import BentoGallery from "./BentoGallery";
+
+const RESUME_URL =
+  "https://drive.google.com/file/d/11X8VhMCoTkK1Fjplx5CLuSFDGLSoldA_/view?usp=sharing";
 
 const EMAIL_ADDRESS =
   process.env.NEXT_PUBLIC_PERSONAL_EMAIL || "mohdmusaiyab@gmail.com";
@@ -179,6 +182,16 @@ export default function Hero() {
             className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-zinc-950 text-white text-sm font-medium hover:bg-zinc-800 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
           >
             Get in touch
+          </a>
+
+          <a
+            href={RESUME_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-zinc-200 bg-white text-zinc-700 text-sm font-medium hover:bg-zinc-50 hover:text-zinc-950 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+          >
+            <span>Resume</span>
+            <ArrowUpRight className="w-3.5 h-3.5 text-zinc-400" aria-hidden="true" />
           </a>
 
           <button
