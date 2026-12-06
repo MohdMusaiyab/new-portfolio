@@ -7,6 +7,7 @@ import {
 } from "next/font/google";
 import ExperienceProvider from "@/components/ExperienceProvider";
 import SoundProvider from "@/components/SoundProvider";
+import Toaster from "@/components/ui/Toaster";
 import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 
@@ -136,7 +137,10 @@ export default function RootLayout({
           }}
         />
         <ExperienceProvider>
-          <SoundProvider>{children}</SoundProvider>
+          <SoundProvider>
+            {children}
+            <Toaster />
+          </SoundProvider>
         </ExperienceProvider>
         <Analytics />
       </body>

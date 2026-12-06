@@ -4,9 +4,11 @@ import { useState } from "react";
 import { Mail, Send, Check, Copy, ArrowUpRight, AlertCircle } from "lucide-react";
 import { FaGithub, FaLinkedinIn, FaXTwitter } from "react-icons/fa6";
 import { motion, useReducedMotion } from "framer-motion";
+import { useToast } from "@/store/useToast";
 
 export default function DefaultContact() {
   const reduce = useReducedMotion();
+  const showToast = useToast((s) => s.showToast);
   const [form, setForm] = useState({
     senderEmail: "",
     subject: "",
@@ -54,10 +56,16 @@ export default function DefaultContact() {
     setForm((p) => ({ ...p, [field]: value }));
   };
 
-  const handleCopyEmail = () => {
-    navigator.clipboard.writeText(email);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(email);
+      setCopied(true);
+      showToast("Email copied to clipboard", "success", email);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      showToast("Opening your mail app", "info", email);
+      window.location.href = `mailto:${email}`;
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -80,11 +88,14 @@ export default function DefaultContact() {
       if (data.success) {
         setStatus("sent");
         setForm({ senderEmail: "", subject: "", message: "" });
+        showToast("Message sent!", "success", "Thanks for reaching out — I'll reply soon.");
       } else {
         setStatus("error");
+        showToast("Message failed to send", "error", "Please try emailing directly.");
       }
     } catch {
       setStatus("error");
+      showToast("Network error", "error", "Please try emailing directly.");
     }
   };
 
@@ -114,11 +125,8 @@ export default function DefaultContact() {
                 Open for software engineering opportunities, backend consulting, and distributed systems discussions. Drop me a note anytime.
               </p>
 
-              {/* Direct Email Action */}
-              <div className="mt-6">
-                <span className="text-[11px] font-mono font-medium uppercase tracking-wider text-zinc-400 block mb-2">
-                  Direct Email
-                </span>
+              {/* Email Action */}
+              <div className="mt-5">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"

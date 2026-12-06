@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { FaGithub, FaLinkedinIn, FaXTwitter } from "react-icons/fa6";
 import Image from "next/image";
 import { Copy, Check, MapPin, Cake, ArrowUpRight } from "lucide-react";
+import { useToast } from "@/store/useToast";
 import BentoGallery from "./BentoGallery";
 
 const RESUME_URL =
@@ -23,6 +24,7 @@ const TWITTER =
 const AVATAR_SRC = "/avatar.jpg";
 // Set your age to show it, or leave null to hide it.
 const AGE: number | null = null;
+const HERO_ROLES = ["Full-Stack Engineer", "Software Developer"] as const;
 
 /**
  * Hand-drawn underline. The stroke draws itself once on load, like a pen pass.
@@ -63,7 +65,7 @@ function Scribble({
             d={d}
             fill="none"
             stroke="currentColor"
-            strokeWidth={2}
+            strokeWidth={2.5}
             strokeLinecap="round"
             strokeLinejoin="round"
             vectorEffect="non-scaling-stroke"
@@ -106,8 +108,19 @@ const SOCIAL_LINKS = [
 ];
 
 export default function Hero() {
+  const reduce = useReducedMotion();
+  const showToast = useToast((s) => s.showToast);
   const [copied, setCopied] = useState(false);
+  const [roleIdx, setRoleIdx] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (reduce) return;
+    const roleInterval = setInterval(() => {
+      setRoleIdx((prev) => (prev + 1) % HERO_ROLES.length);
+    }, 2800);
+    return () => clearInterval(roleInterval);
+  }, [reduce]);
 
   useEffect(() => {
     return () => {
@@ -119,10 +132,12 @@ export default function Hero() {
     try {
       await navigator.clipboard.writeText(EMAIL_ADDRESS);
       setCopied(true);
+      showToast("Email copied to clipboard", "success", EMAIL_ADDRESS);
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopied(false), 2000);
     } catch {
       // Clipboard blocked (non-HTTPS or permissions): fall back to mail client.
+      showToast("Opening your mail app", "info", EMAIL_ADDRESS);
       window.location.href = `mailto:${EMAIL_ADDRESS}`;
     }
   };
@@ -134,44 +149,65 @@ export default function Hero() {
     >
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         {/* Who */}
-        <div className="flex items-center gap-4">
-          <Image
-            src={AVATAR_SRC}
-            alt="Portrait of Mohd Musaiyab"
-            width={128}
-            height={128}
-            priority
-            className="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl object-cover ring-1 ring-zinc-200"
-          />
-          <div className="min-w-0">
-            <p className="text-lg sm:text-xl font-semibold tracking-tight text-zinc-950 font-sans leading-tight">
-              Mohd Musaiyab
-            </p>
-            <p className="mt-0.5 text-sm text-zinc-500 font-sans">
-              Full-Stack &amp; Systems Engineer
-            </p>
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500 font-sans">
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
-                Pune, India
-              </span>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
+            <Image
+              src={AVATAR_SRC}
+              alt="Portrait of Mohd Musaiyab"
+              width={128}
+              height={128}
+              priority
+              className="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl object-cover ring-1 ring-zinc-200 shrink-0"
+            />
+            <div className="min-w-0">
+              <p className="text-lg sm:text-xl font-semibold tracking-tight text-zinc-950 font-sans leading-tight">
+                Mohd Musaiyab
+              </p>
+              <div className="mt-0.5 h-5 flex items-center overflow-hidden">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.p
+                    key={HERO_ROLES[roleIdx]}
+                    initial={
+                      reduce
+                        ? { opacity: 1 }
+                        : { opacity: 0, y: 6, filter: "blur(3px)" }
+                    }
+                    animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                    exit={
+                      reduce
+                        ? { opacity: 0 }
+                        : { opacity: 0, y: -6, filter: "blur(3px)" }
+                    }
+                    transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                    className="text-sm text-zinc-500 font-sans whitespace-nowrap"
+                  >
+                    {HERO_ROLES[roleIdx]}
+                  </motion.p>
+                </AnimatePresence>
+              </div>
               {AGE !== null && (
-                <span className="inline-flex items-center gap-1">
+                <div className="mt-1 flex items-center gap-1 text-xs text-zinc-500 font-sans">
                   <Cake className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
-                  {AGE} years old
-                </span>
+                  <span>{AGE} years old</span>
+                </div>
               )}
             </div>
+          </div>
+
+          {/* Location on right side */}
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-zinc-200/80 bg-zinc-50/80 text-xs font-mono text-zinc-600 shrink-0">
+            <MapPin className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
+            <span>Pune, India</span>
           </div>
         </div>
 
         {/* The one thing to remember */}
-        <h1 className="mt-6 max-w-[30ch] text-2xl sm:text-3xl md:text-[32px] font-semibold tracking-[-0.025em] leading-[1.28] text-zinc-950 font-sans">
-          I like to build things around <Scribble className="text-zinc-950">problems I observe</Scribble> and fix them with clean, practical software.
+        <h1 className="mt-6 w-full text-2xl sm:text-3xl md:text-[32px] font-semibold tracking-[-0.025em] leading-[1.28] text-zinc-950 font-sans">
+          I like to build things around <Scribble className="text-emerald-500">problems I observe</Scribble> and fix them with clean, practical software.
         </h1>
 
         {/* Proof, in plain words */}
-        <p className="mt-4 max-w-[62ch] text-[15px] sm:text-base leading-[1.7] text-zinc-600 font-sans">
+        <p className="mt-4 w-full text-[15px] sm:text-base leading-[1.7] text-zinc-600 font-sans">
           Most of my projects start right from noticing an everyday inefficiency or real-world friction. I work across the stack with <strong className="font-medium text-zinc-900">Go, Node.js, TypeScript, and Next.js</strong> — moving comfortably from event-driven backend services to clean, responsive interfaces.
         </p>
 

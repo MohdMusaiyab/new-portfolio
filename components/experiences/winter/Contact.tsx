@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react";
 import { motion, useInView, AnimatePresence } from "framer-motion";
+import { useToast } from "@/store/useToast";
 
 const WA = (a: number) => `rgba(255,255,255,${a})`;
 const W = "#ffffff";
@@ -113,6 +114,7 @@ function Field({
 export default function Contact() {
   const formRef = useRef<HTMLDivElement>(null);
   const formInView = useInView(formRef, { once: true, margin: "100px" });
+  const showToast = useToast((s) => s.showToast);
 
   const [form, setForm] = useState({
     senderEmail: "",
@@ -146,9 +148,16 @@ export default function Contact() {
         body: JSON.stringify(form),
       });
       const data = await res.json();
-      setStatus(data.success ? "sent" : "error");
+      if (data.success) {
+        setStatus("sent");
+        showToast("Message sent!", "success", "Thanks for reaching out.");
+      } else {
+        setStatus("error");
+        showToast("Message failed to send", "error", "Please email directly.");
+      }
     } catch {
       setStatus("error");
+      showToast("Network error", "error", "Please email directly.");
     }
   };
 
