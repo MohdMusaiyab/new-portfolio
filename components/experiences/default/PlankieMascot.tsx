@@ -1,90 +1,32 @@
 "use client";
 
 /**
- * Editorial Ink Gopher Mascot (Default Theme — Tablet & Laptop Only)
+ * Editorial Ink Origami Plane ↔ Climbing Monkey Mascot (Tablet & Desktop Only)
  *
- * A hand-crafted monochrome-zinc & Go-cyan engineering companion matching
- * the Hero Scribble aesthetic. Reacts to the section currently in view,
- * strolls smoothly to open clicks, types on its miniature laptop, and
- * cycles expressive developer reactions.
+ * Starts as a crisp monochrome-ink & emerald origami paper plane that glides
+ * along the right margin rail and banks with scroll velocity. Clicking the
+ * plane transforms it into an editorial-ink monkey clinging to the vertical
+ * rail that actively climbs up and down (alternating arms, legs, and tail
+ * sway) as you scroll. Click again to fold back into the origami plane.
  */
 
-import React, { useState, useEffect, useRef, useSyncExternalStore } from "react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { Sparkles } from "lucide-react";
+import React, {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useSpring,
+  useTransform,
+} from "framer-motion";
+import { useToast } from "@/store/useToast";
 
-const INK = "#09090b";
-const GO_CYAN = "#00ADD8";
-
-type MascotMood = "coding" | "walking" | "celebrating";
-type DevEmotion = "angry" | "confused" | "panic" | "smug" | "shocked" | "focused";
-type SectionId =
-  | "about"
-  | "projects"
-  | "github-activity"
-  | "experience"
-  | "skills"
-  | "education"
-  | "contact";
-
-interface DevThought {
-  text: string;
-  emotion: DevEmotion;
-}
-
-const SECTION_THOUGHTS: Record<SectionId, DevThought[]> = {
-  about: [
-    { text: "building around real friction", emotion: "focused" },
-    { text: "Go + TS + Next.js ready", emotion: "smug" },
-  ],
-  projects: [
-    { text: "Redis Pub/Sub + DLQs humming", emotion: "focused" },
-    { text: "16k+ sockets < 50ms latency", emotion: "shocked" },
-    { text: "compiled on first try?!", emotion: "shocked" },
-  ],
-  "github-activity": [
-    { text: "checking commit streak...", emotion: "focused" },
-    { text: "green squares looking good", emotion: "smug" },
-  ],
-  experience: [
-    { text: "120+ prod issues squashed", emotion: "smug" },
-    { text: "40% faster React renders", emotion: "shocked" },
-    { text: "git blame: it was me...", emotion: "confused" },
-  ],
-  skills: [
-    { text: "Go, Redis, Docker, Gemini...", emotion: "focused" },
-    { text: "goroutine leak hunting...", emotion: "panic" },
-  ],
-  education: [
-    { text: "B.Tech CSE foundations", emotion: "focused" },
-    { text: "always learning systems", emotion: "smug" },
-  ],
-  contact: [
-    { text: "drop a note — say hi!", emotion: "smug" },
-    { text: "open to backend & full-stack", emotion: "focused" },
-  ],
-};
-
-const PLAYFUL_THOUGHTS: DevThought[] = [
-  { text: "nil pointer dereference!", emotion: "panic" },
-  { text: "who pushed to main?!", emotion: "angry" },
-  { text: "works on my machine.", emotion: "smug" },
-  { text: "why DID that fix work?", emotion: "confused" },
-  { text: "Ctrl+Z Ctrl+Z Ctrl+Z!", emotion: "panic" },
-  { text: "LGTM, ship it.", emotion: "smug" },
-];
-
-const SECTION_IDS: SectionId[] = [
-  "about",
-  "projects",
-  "github-activity",
-  "experience",
-  "skills",
-  "education",
-  "contact",
-];
-
-const CURIOSITY_MARKS = ["?", "!", "go", "01", "{}"];
+type MascotMode = "plane" | "monkey";
 
 function subscribeTabletOrDesktop(callback: () => void) {
   if (typeof window === "undefined") return () => {};
@@ -98,683 +40,465 @@ function getIsTabletOrDesktop() {
   return window.matchMedia("(min-width: 768px)").matches;
 }
 
-/** Expressive Gopher eyes, brows, snout, and buck-tooth reactions. */
-function GopherFace({
-  emotion,
-  mood,
-  isAsleep,
-  isBlinking,
-}: {
-  emotion: DevEmotion;
-  mood: MascotMood;
-  isAsleep: boolean;
-  isBlinking: boolean;
-}) {
-  const isCoding = mood === "coding" && !isAsleep;
-
+/** Crisp editorial ink origami paper plane with folded crease & emerald wingtip. */
+function OrigamiPlaneSvg() {
   return (
-    <g>
-      {/* ── EYEBROWS ── */}
-      {isCoding && (
-        <g>
-          {emotion === "angry" ? (
-            <>
-              <path d="M17 17.5 L23.5 20" stroke={INK} strokeWidth="2" strokeLinecap="round" />
-              <path d="M39 17.5 L32.5 20" stroke={INK} strokeWidth="2" strokeLinecap="round" />
-            </>
-          ) : emotion === "confused" ? (
-            <>
-              <path d="M17.5 17 Q20.5 14.5 23.5 16.5" stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
-              <path d="M32 19.5 L38.5 20" stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
-            </>
-          ) : emotion === "panic" ? (
-            <>
-              <path d="M17 16.5 Q20.5 13.5 24 16" stroke={INK} strokeWidth="1.7" strokeLinecap="round" />
-              <path d="M32 16 Q35.5 13.5 39 16.5" stroke={INK} strokeWidth="1.7" strokeLinecap="round" />
-            </>
-          ) : emotion === "smug" ? (
-            <>
-              <path d="M18 18.5 L23.5 17.8" stroke={INK} strokeWidth="1.7" strokeLinecap="round" />
-              <path d="M32.5 18 Q35.5 16 38.5 18" stroke={INK} strokeWidth="1.7" strokeLinecap="round" />
-            </>
-          ) : null}
-        </g>
-      )}
-
-      {/* ── EYES ── */}
-      {isAsleep ? (
-        <>
-          <path d="M17.5 24.5 Q20.5 27 23.5 24.5" stroke={INK} strokeWidth="1.9" strokeLinecap="round" fill="none" />
-          <path d="M32.5 24.5 Q35.5 27 38.5 24.5" stroke={INK} strokeWidth="1.9" strokeLinecap="round" fill="none" />
-        </>
-      ) : mood === "celebrating" ? (
-        <>
-          <path d="M17.5 24 Q20.5 20.5 23.5 24" stroke={INK} strokeWidth="2.1" strokeLinecap="round" fill="none" />
-          <path d="M32.5 24 Q35.5 20.5 38.5 24" stroke={INK} strokeWidth="2.1" strokeLinecap="round" fill="none" />
-        </>
-      ) : isBlinking ? (
-        <>
-          <line x1="17.5" y1="24" x2="23.5" y2="24" stroke={INK} strokeWidth="1.9" strokeLinecap="round" />
-          <line x1="32.5" y1="24" x2="38.5" y2="24" stroke={INK} strokeWidth="1.9" strokeLinecap="round" />
-        </>
-      ) : emotion === "angry" && mood === "coding" ? (
-        <>
-          <path d="M18 22 L23 24 L18 26" fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" />
-          <path d="M38 22 L33 24 L38 26" fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" />
-        </>
-      ) : emotion === "confused" && mood === "coding" ? (
-        <>
-          <circle cx="20.5" cy="24" r="3.2" fill="#ffffff" stroke={INK} strokeWidth="1.6" />
-          <circle cx="21" cy="24" r="1.4" fill={INK} />
-          <circle cx="35.5" cy="24" r="4.2" fill="#ffffff" stroke={INK} strokeWidth="1.6" />
-          <circle cx="36" cy="23.5" r="1.8" fill={INK} />
-        </>
-      ) : emotion === "panic" && mood === "coding" ? (
-        <>
-          <circle cx="20.5" cy="24" r="4.3" fill="#ffffff" stroke={INK} strokeWidth="1.7" />
-          <circle cx="20.5" cy="24" r="1.3" fill={INK} />
-          <circle cx="35.5" cy="24" r="4.3" fill="#ffffff" stroke={INK} strokeWidth="1.7" />
-          <circle cx="35.5" cy="24" r="1.3" fill={INK} />
-        </>
-      ) : emotion === "smug" && mood === "coding" ? (
-        <>
-          <path d="M17.5 24.5 Q20.5 22 23.5 24.5" stroke={INK} strokeWidth="1.9" strokeLinecap="round" fill="none" />
-          <path d="M32.5 23.8 Q35.5 21.3 38.5 23.8" stroke={INK} strokeWidth="1.9" strokeLinecap="round" fill="none" />
-        </>
-      ) : (
-        <>
-          <circle cx="20.5" cy="24" r="3.9" fill="#ffffff" stroke={INK} strokeWidth="1.7" />
-          <circle cx="21.4" cy="23.8" r="1.8" fill={INK} />
-          <circle cx="22.1" cy="23" r="0.65" fill="#ffffff" />
-          <circle cx="35.5" cy="24" r="3.9" fill="#ffffff" stroke={INK} strokeWidth="1.7" />
-          <circle cx="36.4" cy="23.8" r="1.8" fill={INK} />
-          <circle cx="37.1" cy="23" r="0.65" fill="#ffffff" />
-        </>
-      )}
-
-      {/* ── SNOUT, NOSE & SIGNATURE GOPHER BUCK TOOTH ── */}
-      <ellipse cx="28" cy="30.5" rx="5.2" ry="3.2" fill="#f4f4f5" stroke={INK} strokeWidth="1.4" />
-      <ellipse cx="28" cy="29" rx="1.9" ry="1.2" fill={INK} />
-
-      {/* Buck tooth / mouth reaction */}
-      {isAsleep ? (
-        <path d="M26 33.8 Q28 34.8 30 33.8" stroke={INK} strokeWidth="1.5" strokeLinecap="round" fill="none" />
-      ) : emotion === "panic" && mood === "coding" ? (
-        <ellipse cx="28" cy="34.8" rx="2.1" ry="2.4" fill={INK} />
-      ) : emotion === "angry" && mood === "coding" ? (
-        <path d="M24.5 34.5 L26.5 33.3 L28 34.5 L29.5 33.3 L31.5 34.5" stroke={INK} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      ) : (
-        <g>
-          {/* Cute single/double gopher tooth peeking under snout */}
-          <rect x="26.5" y="33.2" width="3" height="2.6" rx="0.8" fill="#ffffff" stroke={INK} strokeWidth="1.2" />
-        </g>
-      )}
-    </g>
+    <svg
+      width="46"
+      height="46"
+      viewBox="0 0 48 48"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className="drop-shadow-[0_4px_10px_rgba(9,9,11,0.08)]"
+      aria-hidden="true"
+    >
+      <path
+        d="M42 10L6 22.5L18.5 27.5L42 10Z"
+        fill="#ffffff"
+        stroke="#09090b"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M42 10L24.5 38L18.5 27.5L42 10Z"
+        fill="#f4f4f5"
+        stroke="#09090b"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M18.5 27.5L21 36.5L25.8 31.2L18.5 27.5Z"
+        fill="#e4e4e7"
+        stroke="#09090b"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M34.5 15.5L42 10L37.8 18.2"
+        stroke="#10b981"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 
-/** Hand-drawn ink Gopher character SVG with cyan scarf, paws, feet & laptop. */
-function GopherCharacter({
-  mood,
-  emotion,
-  isAsleep,
-  isBlinking,
-  reduce,
+/**
+ * Editorial ink monkey clinging to the vertical rail (x = 24 in 48×56 viewBox).
+ * Alternates arm/leg reach based on `climbStep` (0 | 1) while scrolling.
+ */
+function ClimbingMonkeySvg({
+  climbStep,
+  isClimbing,
 }: {
-  mood: MascotMood;
-  emotion: DevEmotion;
-  isAsleep: boolean;
-  isBlinking: boolean;
-  reduce: boolean | null;
+  climbStep: 0 | 1;
+  isClimbing: boolean;
 }) {
+  const leftArmUp = climbStep === 0;
+  const rightArmUp = climbStep === 1;
+
   return (
     <svg
-      viewBox="0 0 68 72"
-      className="w-16 h-[68px] drop-shadow-[0_4px_10px_rgba(9,9,11,0.1)]"
+      width="48"
+      height="56"
+      viewBox="0 0 48 56"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
+      className="drop-shadow-[0_4px_10px_rgba(9,9,11,0.1)]"
+      aria-hidden="true"
     >
-      {/* Articulated Feet */}
-      <g>
-        <motion.g
-          animate={
-            mood === "walking" && !reduce
-              ? { rotate: [-24, 24, -24] }
-              : isAsleep
-              ? { rotate: 8, y: 1 }
-              : { rotate: 0, y: 0 }
-          }
-          transition={{
-            repeat: mood === "walking" && !reduce ? Infinity : 0,
-            duration: 0.22,
-            ease: "easeInOut",
-          }}
-          style={{ originX: "21px", originY: "50px" }}
-        >
-          <ellipse cx="19.5" cy="57.5" rx="4.5" ry="2.6" fill="#f4f4f5" stroke={INK} strokeWidth="1.9" />
-        </motion.g>
-
-        <motion.g
-          animate={
-            mood === "walking" && !reduce
-              ? { rotate: [24, -24, 24] }
-              : isAsleep
-              ? { rotate: -8, y: 1 }
-              : { rotate: 0, y: 0 }
-          }
-          transition={{
-            repeat: mood === "walking" && !reduce ? Infinity : 0,
-            duration: 0.22,
-            ease: "easeInOut",
-          }}
-          style={{ originX: "35px", originY: "50px" }}
-        >
-          <ellipse cx="36.5" cy="57.5" rx="4.5" ry="2.6" fill="#f4f4f5" stroke={INK} strokeWidth="1.9" />
-        </motion.g>
-      </g>
-
-      {/* Main Gopher Body & Posture */}
-      <motion.g
-        animate={
-          mood === "walking" && !reduce
-            ? { y: [0, -3.5, 0], x: 0 }
-            : isAsleep && !reduce
-            ? { y: [0, -1, 0], x: 0 }
-            : mood === "coding" && emotion === "angry" && !reduce
-            ? { x: [0, -1, 1, 0], y: [0, -1, 0] }
-            : mood === "coding" && emotion === "panic" && !reduce
-            ? { x: [0, -0.8, 0.8, 0], y: [0, -1.8, 0] }
-            : mood === "coding" && emotion === "shocked" && !reduce
-            ? { y: [0, -2.5, 0] }
-            : mood === "coding" && !reduce
-            ? { y: [0, -1.2, 0], x: 0 }
-            : mood === "celebrating" && !reduce
-            ? { y: [0, -9, 0], rotate: [0, -7, 7, 0] }
-            : { x: 0, y: 0 }
-        }
+      {/* Curled expressive tail */}
+      <motion.path
+        d="M19 37C11 38 7 32 9.5 27C11 24 14 25 13.5 27.5"
+        stroke="#09090b"
+        strokeWidth="2"
+        strokeLinecap="round"
+        fill="none"
+        animate={{
+          rotate: isClimbing ? [0, -10, 8, 0] : [0, 5, 0],
+        }}
         transition={{
-          repeat: isAsleep || mood === "coding" || mood === "walking" ? Infinity : 0,
-          duration: isAsleep
-            ? 2.8
-            : mood === "walking"
-            ? 0.22
-            : emotion === "angry" || emotion === "panic"
-            ? 0.16
-            : 1.3,
+          duration: isClimbing ? 0.35 : 2.6,
+          repeat: Infinity,
           ease: "easeInOut",
         }}
-      >
-        {/* Rounded Gopher Ears */}
-        <circle cx="15.5" cy="14" r="5" fill="#ffffff" stroke={INK} strokeWidth="2" />
-        <circle cx="15.5" cy="14" r="2.2" fill="#e4e4e7" />
-        <circle cx="40.5" cy="14" r="5" fill="#ffffff" stroke={INK} strokeWidth="2" />
-        <circle cx="40.5" cy="14" r="2.2" fill="#e4e4e7" />
+        style={{ originX: "19px", originY: "37px" }}
+      />
 
-        {/* Rounded Gopher Silhouette */}
-        <rect
-          x="11"
-          y="12"
-          width="34"
-          height="42"
-          rx="16.5"
-          fill="#ffffff"
-          stroke={INK}
-          strokeWidth="2.1"
-          strokeLinejoin="round"
-        />
+      {/* Back / Right Arm reaching up or holding rail at x=24 */}
+      <path
+        d={
+          rightArmUp
+            ? "M28 24C31 18 28 11 24 9"
+            : "M28 25C31 23 29 19 24 18"
+        }
+        stroke="#09090b"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+      {/* Right hand grip */}
+      <circle
+        cx="24"
+        cy={rightArmUp ? 9 : 18}
+        r="2"
+        fill="#ffffff"
+        stroke="#09090b"
+        strokeWidth="1.6"
+      />
 
-        {/* Subtle Go-Cyan Developer Bandana / Collar */}
-        <path
-          d="M12.5 39.5 Q28 43.5 43.5 39.5"
-          stroke={GO_CYAN}
-          strokeWidth="2.8"
-          strokeLinecap="round"
-          fill="none"
-        />
-        <path
-          d="M12.5 39.5 Q28 43.5 43.5 39.5"
-          stroke={INK}
-          strokeWidth="1"
-          strokeLinecap="round"
-          strokeOpacity="0.25"
-          fill="none"
-        />
+      {/* Left & Right Legs alternating climb */}
+      <path
+        d={
+          leftArmUp
+            ? "M20 38C18 42 20 45 24 46"
+            : "M20 38C17 44 19 49 24 50"
+        }
+        stroke="#09090b"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+      <path
+        d={
+          rightArmUp
+            ? "M26 38C28 42 27 45 24 46"
+            : "M26 38C29 44 27 49 24 50"
+        }
+        stroke="#09090b"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
 
-        <GopherFace
-          emotion={emotion}
-          mood={mood}
-          isAsleep={isAsleep}
-          isBlinking={isBlinking}
-        />
+      {/* Torso */}
+      <ellipse
+        cx="23"
+        cy="31"
+        rx="6.2"
+        ry="8.2"
+        fill="#ffffff"
+        stroke="#09090b"
+        strokeWidth="1.8"
+      />
+      {/* Belly patch */}
+      <ellipse cx="23.3" cy="31.5" rx="3.5" ry="5.2" fill="#f4f4f5" />
 
-        {/* Anger Accent Spark */}
-        {emotion === "angry" && mood === "coding" && !isAsleep && (
-          <path d="M43 10 L47 10 M45 8 L45 12" stroke="#ef4444" strokeWidth="1.6" strokeLinecap="round" />
-        )}
+      {/* Emerald editorial scarf / collar */}
+      <path
+        d="M18 24.5C21 26.2 25 26.2 28 24.5"
+        stroke="#10b981"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M27.5 24.8L31.5 27.2"
+        stroke="#10b981"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
 
-        {/* Active Laptop & Typing Paws when Coding */}
-        {mood === "coding" && !isAsleep && (
-          <g>
-            {/* Silver Laptop Base */}
-            <rect
-              x="34"
-              y="47"
-              width="20"
-              height="4"
-              rx="1.3"
-              fill="#f4f4f5"
-              stroke={INK}
-              strokeWidth="1.6"
-            />
-            <line x1="36.5" y1="49" x2="51.5" y2="49" stroke="#71717a" strokeWidth="1" strokeDasharray="1.5 1" />
+      {/* Ears */}
+      <circle
+        cx="15"
+        cy="17.5"
+        r="3.2"
+        fill="#f4f4f5"
+        stroke="#09090b"
+        strokeWidth="1.6"
+      />
+      <circle
+        cx="31"
+        cy="17.5"
+        r="3.2"
+        fill="#f4f4f5"
+        stroke="#09090b"
+        strokeWidth="1.6"
+      />
 
-            {/* Angled Laptop Display with Go-Cyan Glow */}
-            <polygon
-              points="49,47 55.5,31.5 60,32.8 53,48"
-              fill={emotion === "angry" ? "#fecaca" : "#e0f7fa"}
-              stroke={INK}
-              strokeWidth="1.5"
-              strokeLinejoin="round"
-            />
-            {/* Code Scanlines */}
-            <line x1="51.5" y1="37" x2="56.5" y2="38" stroke={INK} strokeWidth="1.1" strokeLinecap="round" />
-            <line
-              x1="50.5"
-              y1="41"
-              x2="55"
-              y2="42"
-              stroke={emotion === "angry" ? "#dc2626" : GO_CYAN}
-              strokeWidth="1.2"
-              strokeLinecap="round"
-            />
+      {/* Head */}
+      <circle
+        cx="23"
+        cy="17.5"
+        r="7.4"
+        fill="#ffffff"
+        stroke="#09090b"
+        strokeWidth="1.8"
+      />
+      {/* Face mask / muzzle */}
+      <ellipse cx="23" cy="19.5" rx="5.2" ry="3.8" fill="#f4f4f5" />
 
-            {/* Typing Paws */}
-            <motion.circle
-              cx="38"
-              cy="45.5"
-              r="2.2"
-              fill="#ffffff"
-              stroke={INK}
-              strokeWidth="1.5"
-              animate={
-                emotion === "shocked"
-                  ? { y: -3.5 }
-                  : !reduce
-                  ? { y: [0, -2.5, 0] }
-                  : {}
-              }
-              transition={{
-                repeat: emotion === "shocked" ? 0 : Infinity,
-                duration: emotion === "angry" || emotion === "panic" ? 0.09 : emotion === "smug" ? 0.3 : 0.18,
-                ease: "easeInOut",
-              }}
-            />
-            <motion.circle
-              cx="43.5"
-              cy="45.5"
-              r="2.2"
-              fill="#ffffff"
-              stroke={INK}
-              strokeWidth="1.5"
-              animate={
-                emotion === "shocked"
-                  ? { y: -3.5 }
-                  : !reduce
-                  ? { y: [-2.5, 0, -2.5] }
-                  : {}
-              }
-              transition={{
-                repeat: emotion === "shocked" ? 0 : Infinity,
-                duration: emotion === "angry" || emotion === "panic" ? 0.09 : emotion === "smug" ? 0.3 : 0.18,
-                ease: "easeInOut",
-                delay: emotion === "shocked" ? 0 : 0.05,
-              }}
-            />
-          </g>
-        )}
+      {/* Eyes */}
+      <circle cx="20.6" cy="16.5" r="1.2" fill="#09090b" />
+      <circle cx="25.4" cy="16.5" r="1.2" fill="#09090b" />
 
-        {/* Closed Laptop tucked neatly when Walking or Resting */}
-        {(isAsleep || mood === "walking") && (
-          <g>
-            <rect
-              x="35"
-              y={isAsleep ? "49" : "37.5"}
-              width="15"
-              height="4.2"
-              rx="1.2"
-              fill="#e4e4e7"
-              stroke={INK}
-              strokeWidth="1.5"
-            />
-            <circle cx="42.5" cy={isAsleep ? "51.1" : "39.6"} r="0.85" fill={GO_CYAN} />
-            <path
-              d={isAsleep ? "M32 40 Q36 46 39 49" : "M34 37 Q37 39 39.5 38"}
-              stroke={INK}
-              strokeWidth="1.9"
-              strokeLinecap="round"
-            />
-          </g>
-        )}
-      </motion.g>
+      {/* Nose & cheerful smile */}
+      <circle cx="23" cy="18.6" r="0.8" fill="#09090b" />
+      <path
+        d="M21.2 20.6C22.2 21.6 23.8 21.6 24.8 20.6"
+        stroke="#09090b"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+      />
+
+      {/* Front / Left Arm reaching up or holding rail at x=24 */}
+      <path
+        d={
+          leftArmUp
+            ? "M18 24C14 18 18 11 24 9"
+            : "M18 25C15 23 17 19 24 18"
+        }
+        stroke="#09090b"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+      {/* Left hand grip */}
+      <circle
+        cx="24"
+        cy={leftArmUp ? 9 : 18}
+        r="2"
+        fill="#ffffff"
+        stroke="#09090b"
+        strokeWidth="1.6"
+      />
     </svg>
   );
 }
 
 export default function PlankieMascot() {
-  const reduce = useReducedMotion();
   const isTabletOrDesktop = useSyncExternalStore(
     subscribeTabletOrDesktop,
     getIsTabletOrDesktop,
     () => false
   );
+  const reduce = useReducedMotion();
 
-  const [target, setTarget] = useState(() => {
-    if (typeof window === "undefined") return { x: 0, y: 0 };
-    return {
-      x: Math.max(24, window.innerWidth - 120),
-      y: Math.max(104, window.innerHeight - 115),
-    };
-  });
-  const positionRef = useRef(target);
-  const [walkDuration, setWalkDuration] = useState(1.2);
-  const [facing, setFacing] = useState<1 | -1>(1);
-  const [mood, setMood] = useState<MascotMood>("coding");
-  const [bubble, setBubble] = useState<string | null>(null);
-  const [activeSection, setActiveSection] = useState<SectionId>("about");
-  const [thoughtTick, setThoughtTick] = useState(0);
-  const [isAsleep, setIsAsleep] = useState(false);
-  const [isBlinking, setIsBlinking] = useState(false);
+  const [mode, setMode] = useState<MascotMode>("plane");
+  const [showTrail, setShowTrail] = useState(false);
+  const [loopCount, setLoopCount] = useState(0);
+  const [isLooping, setIsLooping] = useState(false);
+  const [climbStep, setClimbStep] = useState<0 | 1>(0);
+  const [isClimbing, setIsClimbing] = useState(false);
 
-  const walkingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const bubbleTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastScrollYRef = useRef(0);
+  const climbDistanceRef = useRef(0);
+  const trailTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const climbTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const loopTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastToastIdRef = useRef<string | null>(null);
 
-  // Track currently visible section so the Gopher reacts contextually
+  // Smooth spring-driven vertical rail position (% of viewport height: 18%..78%)
+  const railTopPercent = useSpring(20, { stiffness: 115, damping: 22, mass: 0.6 });
+  const railTop = useTransform(railTopPercent, (v) => `${v}%`);
+  // Smooth spring-driven pitch/bank angle for plane mode
+  const bankAngle = useSpring(-6, { stiffness: 160, damping: 18, mass: 0.5 });
+
+  const latestToastId = useToast((s) => s.toasts[s.toasts.length - 1]?.id ?? null);
+
+  const triggerCelebration = useCallback(() => {
+    if (loopTimeoutRef.current) clearTimeout(loopTimeoutRef.current);
+
+    setIsLooping(true);
+    setLoopCount((c) => c + 1);
+    setShowTrail(true);
+
+    loopTimeoutRef.current = setTimeout(() => {
+      setIsLooping(false);
+    }, 750);
+
+    if (trailTimeoutRef.current) clearTimeout(trailTimeoutRef.current);
+    trailTimeoutRef.current = setTimeout(() => {
+      setShowTrail(false);
+    }, 900);
+  }, []);
+
+  const handleToggleMode = useCallback(() => {
+    setMode((prev) => (prev === "plane" ? "monkey" : "plane"));
+    if (loopTimeoutRef.current) clearTimeout(loopTimeoutRef.current);
+    setIsLooping(true);
+    loopTimeoutRef.current = setTimeout(() => {
+      setIsLooping(false);
+    }, 550);
+  }, []);
+
+  // Celebrate whenever a portfolio toast fires (email copy, contact submit, etc.)
+  useEffect(() => {
+    if (!isTabletOrDesktop || !latestToastId) return;
+    if (latestToastId === lastToastIdRef.current) return;
+    lastToastIdRef.current = latestToastId;
+    const timer = setTimeout(() => {
+      triggerCelebration();
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [latestToastId, isTabletOrDesktop, triggerCelebration]);
+
+  // Track scroll progress, plane banking, and monkey climbing stride
   useEffect(() => {
     if (!isTabletOrDesktop) return;
 
-    const handleScrollSection = () => {
-      const isNearBottom =
-        window.innerHeight + window.scrollY >=
-        document.documentElement.scrollHeight - 80;
-      if (isNearBottom) {
-        setActiveSection("contact");
-        return;
-      }
-      for (let i = SECTION_IDS.length - 1; i >= 0; i--) {
-        const el = document.getElementById(SECTION_IDS[i]);
-        if (el && el.getBoundingClientRect().top <= 200) {
-          setActiveSection(SECTION_IDS[i]);
-          return;
+    const handleScroll = () => {
+      const scrollY = window.scrollY;
+      const docHeight =
+        document.documentElement.scrollHeight - window.innerHeight;
+      const progress =
+        docHeight > 0 ? Math.min(1, Math.max(0, scrollY / docHeight)) : 0;
+
+      // Map scroll progress 0..1 -> 18%..78% viewport height
+      railTopPercent.set(18 + progress * 60);
+
+      const delta = scrollY - lastScrollYRef.current;
+      lastScrollYRef.current = scrollY;
+
+      if (!reduce && Math.abs(delta) > 2) {
+        // Plane banking + contrail
+        const clampedTilt = Math.max(-24, Math.min(24, delta * 0.45));
+        bankAngle.set(clampedTilt);
+        setShowTrail(true);
+
+        if (trailTimeoutRef.current) clearTimeout(trailTimeoutRef.current);
+        trailTimeoutRef.current = setTimeout(() => {
+          bankAngle.set(-6);
+          setShowTrail(false);
+        }, 260);
+
+        // Monkey climbing stride: alternate limbs every ~26px scrolled
+        climbDistanceRef.current += Math.abs(delta);
+        if (climbDistanceRef.current >= 26) {
+          climbDistanceRef.current = 0;
+          setClimbStep((s) => (s === 0 ? 1 : 0));
         }
+        setIsClimbing(true);
+
+        if (climbTimeoutRef.current) clearTimeout(climbTimeoutRef.current);
+        climbTimeoutRef.current = setTimeout(() => {
+          setIsClimbing(false);
+        }, 240);
       }
-      setActiveSection("about");
     };
 
-    window.addEventListener("scroll", handleScrollSection, { passive: true });
-    return () => window.removeEventListener("scroll", handleScrollSection);
-  }, [isTabletOrDesktop]);
-
-  // Natural blinking
-  useEffect(() => {
-    if (!isTabletOrDesktop || reduce || isAsleep) return;
-    let blinkTimer: ReturnType<typeof setTimeout> | undefined;
-    const interval = setInterval(() => {
-      setIsBlinking(true);
-      blinkTimer = setTimeout(() => setIsBlinking(false), 150);
-    }, 4200);
+    lastScrollYRef.current = window.scrollY;
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => {
-      clearInterval(interval);
-      if (blinkTimer) clearTimeout(blinkTimer);
+      window.removeEventListener("scroll", handleScroll);
+      if (trailTimeoutRef.current) clearTimeout(trailTimeoutRef.current);
+      if (climbTimeoutRef.current) clearTimeout(climbTimeoutRef.current);
+      if (loopTimeoutRef.current) clearTimeout(loopTimeoutRef.current);
     };
-  }, [isTabletOrDesktop, reduce, isAsleep]);
-
-  // Clamp mascot cleanly inside viewport on tablet/laptop resize
-  useEffect(() => {
-    if (!isTabletOrDesktop) return;
-
-    const handleResize = () => {
-      setTarget((prev) => {
-        const next = {
-          x: Math.max(20, Math.min(window.innerWidth - 84, prev.x)),
-          y: Math.max(104, Math.min(window.innerHeight - 96, prev.y)),
-        };
-        positionRef.current = next;
-        return next;
-      });
-    };
-
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, [isTabletOrDesktop]);
-
-  // Cycle contextual thoughts while actively coding
-  useEffect(() => {
-    if (!isTabletOrDesktop || isAsleep || mood !== "coding") return;
-
-    const interval = setInterval(() => {
-      setThoughtTick((prev) => prev + 1);
-    }, 4200);
-
-    return () => clearInterval(interval);
-  }, [isTabletOrDesktop, isAsleep, mood]);
-
-  // Stroll smoothly toward clicks on open space (ignoring buttons, links, inputs)
-  useEffect(() => {
-    if (!isTabletOrDesktop || isAsleep) return;
-
-    const handleWindowClick = (e: MouseEvent) => {
-      const targetEl = e.target as HTMLElement | null;
-      if (
-        targetEl &&
-        targetEl.closest(
-          "[data-mascot-control], a, button, input, textarea, select"
-        )
-      ) {
-        return;
-      }
-
-      const clickX = e.clientX;
-      const clickY = e.clientY;
-
-      const offsetX = clickX > window.innerWidth / 2 ? -58 : 28;
-      const clampedX = Math.max(20, Math.min(window.innerWidth - 84, clickX + offsetX));
-      const clampedY = Math.max(104, Math.min(window.innerHeight - 96, clickY - 24));
-
-      const dx = clampedX - positionRef.current.x;
-      const dy = clampedY - positionRef.current.y;
-      const distance = Math.hypot(dx, dy);
-
-      const calculatedDuration = reduce
-        ? 0.1
-        : Math.max(0.85, Math.min(2.3, distance / 215));
-
-      const faceDirection: 1 | -1 = clickX >= clampedX + 34 ? 1 : -1;
-      setFacing(faceDirection);
-      setWalkDuration(calculatedDuration);
-      setTarget({ x: clampedX, y: clampedY });
-      setMood("walking");
-
-      if (bubbleTimeoutRef.current) clearTimeout(bubbleTimeoutRef.current);
-      const randomMark =
-        CURIOSITY_MARKS[Math.floor(Math.random() * CURIOSITY_MARKS.length)];
-      setBubble(randomMark);
-
-      if (walkingTimeoutRef.current) clearTimeout(walkingTimeoutRef.current);
-      walkingTimeoutRef.current = setTimeout(() => {
-        positionRef.current = { x: clampedX, y: clampedY };
-        setMood("coding");
-        setBubble(null);
-      }, calculatedDuration * 1000);
-    };
-
-    window.addEventListener("click", handleWindowClick);
-    return () => {
-      window.removeEventListener("click", handleWindowClick);
-      if (walkingTimeoutRef.current) clearTimeout(walkingTimeoutRef.current);
-      if (bubbleTimeoutRef.current) clearTimeout(bubbleTimeoutRef.current);
-    };
-  }, [isTabletOrDesktop, isAsleep, reduce]);
-
-  const handleMascotDirectClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (isAsleep) {
-      setIsAsleep(false);
-      setMood("coding");
-      setBubble("!");
-      if (bubbleTimeoutRef.current) clearTimeout(bubbleTimeoutRef.current);
-      bubbleTimeoutRef.current = setTimeout(() => setBubble(null), 1100);
-      return;
-    }
-
-    setMood("celebrating");
-    setBubble("celebrate");
-    setThoughtTick((prev) => prev + 1);
-    if (bubbleTimeoutRef.current) clearTimeout(bubbleTimeoutRef.current);
-    bubbleTimeoutRef.current = setTimeout(() => {
-      setBubble(null);
-      setMood("coding");
-    }, 1600);
-  };
+  }, [isTabletOrDesktop, reduce, railTopPercent, bankAngle]);
 
   if (!isTabletOrDesktop) return null;
 
-  // Alternate between section-specific insights and occasional playful dev thoughts
-  const sectionPool = SECTION_THOUGHTS[activeSection];
-  const combinedPool =
-    thoughtTick % 3 === 2 ? PLAYFUL_THOUGHTS : sectionPool;
-  const currentThought = combinedPool[thoughtTick % combinedPool.length];
-  const emotion = currentThought.emotion;
-
-  const bubbleTintClass =
-    emotion === "angry"
-      ? "bg-red-50/95 border-red-200 text-red-950"
-      : emotion === "panic"
-      ? "bg-amber-50/95 border-amber-200 text-amber-950"
-      : emotion === "shocked" || emotion === "smug"
-      ? "bg-emerald-50/95 border-emerald-200 text-emerald-950"
-      : "bg-white/95 border-zinc-200/90 text-zinc-800";
-
   return (
     <div
-      aria-label="Interactive Go Gopher developer mascot"
-      className="fixed inset-0 pointer-events-none z-40 overflow-hidden select-none hidden md:block"
+      className="hidden md:block fixed right-5 lg:right-8 top-0 bottom-0 z-40 pointer-events-none select-none"
+      aria-hidden="true"
     >
+      {/* Editorial vertical rail / climbing rope */}
+      <div className="absolute right-[23px] top-[16%] bottom-[18%] w-px bg-gradient-to-b from-transparent via-zinc-300/90 to-transparent" />
+
+      {/* Gliding / Climbing Mascot */}
       <motion.div
-        animate={{
-          x: target.x,
-          y: target.y,
-          opacity: isAsleep ? 0.72 : 1,
-        }}
-        transition={{
-          duration: mood === "walking" ? walkDuration : 0.3,
-          ease: mood === "walking" ? [0.25, 0.1, 0.25, 1] : "easeInOut",
-        }}
-        className="absolute top-0 left-0"
+        style={{ top: railTop }}
+        className="absolute right-0 -translate-y-1/2 pointer-events-auto"
       >
-        <div className="relative group/mascot w-[68px] h-[72px]">
-          {/* Curiosity or Celebration Reaction Bubble */}
+        <motion.button
+          type="button"
+          onClick={handleToggleMode}
+          aria-label={
+            mode === "plane"
+              ? "Transform origami plane into climbing monkey"
+              : "Transform climbing monkey back into origami plane"
+          }
+          title={
+            mode === "plane"
+              ? "Click to transform into a climbing monkey"
+              : "Click to fold back into an origami plane"
+          }
+          style={
+            reduce || mode === "monkey" ? undefined : { rotate: bankAngle }
+          }
+          animate={
+            reduce
+              ? undefined
+              : mode === "plane"
+                ? { y: isLooping ? [0, -14, 0] : [0, -4, 0] }
+                : {
+                    y: isLooping ? [0, -10, 0] : isClimbing ? [0, -2, 0] : 0,
+                    rotate: isClimbing ? (climbStep === 0 ? -3 : 3) : 0,
+                  }
+          }
+          transition={
+            isLooping
+              ? { duration: 0.55, ease: [0.16, 1, 0.3, 1] }
+              : mode === "plane"
+                ? { duration: 3.2, repeat: Infinity, ease: "easeInOut" }
+                : { duration: 0.22, ease: "easeOut" }
+          }
+          whileHover={reduce ? undefined : { scale: 1.08 }}
+          whileTap={reduce ? undefined : { scale: 0.92 }}
+          className="relative p-1 rounded-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
+        >
+          {/* Dashed emerald contrail behind plane when banking or looping */}
           <AnimatePresence>
-            {bubble && !isAsleep && (
-              <motion.div
-                initial={reduce ? { opacity: 1 } : { opacity: 0, scale: 0.6, y: 8 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.7, y: -6 }}
-                transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                className="absolute -top-7 left-1/2 -translate-x-1/2 pointer-events-none z-50"
+            {mode === "plane" && showTrail && !reduce && (
+              <motion.svg
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 0.85, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.85 }}
+                transition={{ duration: 0.2 }}
+                width="36"
+                height="26"
+                viewBox="0 0 36 26"
+                fill="none"
+                className="absolute -left-6 top-1/2 -translate-y-1/2 pointer-events-none"
               >
-                <div className="px-2 py-0.5 rounded-full border border-zinc-200/90 bg-white text-zinc-950 font-mono font-semibold text-[11px] shadow-xs flex items-center justify-center leading-none">
-                  {bubble === "celebrate" ? (
-                    <Sparkles className="w-3 h-3 text-[#00ADD8]" aria-hidden="true" />
-                  ) : (
-                    <span>{bubble}</span>
-                  )}
-                </div>
-              </motion.div>
+                <path
+                  d="M32 10C22 14 14 18 3 21"
+                  stroke="#10b981"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeDasharray="3 4"
+                />
+              </motion.svg>
             )}
           </AnimatePresence>
 
-          {/* Sleeping Zzz Indicators */}
-          <AnimatePresence>
-            {isAsleep && (
+          {/* Morphing transition between Origami Plane and Climbing Monkey */}
+          <AnimatePresence mode="wait" initial={false}>
+            {mode === "plane" ? (
               <motion.div
-                initial={{ opacity: 0, y: 4 }}
-                animate={reduce ? { opacity: 0.8 } : { opacity: 0.85, y: -10 }}
-                transition={{ repeat: reduce ? 0 : Infinity, duration: 2.4, ease: "easeInOut" }}
-                className="absolute -top-7 right-1 pointer-events-none flex items-center gap-0.5 font-mono font-semibold text-zinc-500"
+                key={`plane-${loopCount}`}
+                initial={
+                  reduce
+                    ? false
+                    : loopCount > 0
+                      ? { rotate: 0, scale: 0.95 }
+                      : { opacity: 0, scale: 0.75, rotate: -18 }
+                }
+                animate={{ opacity: 1, scale: 1, rotate: loopCount > 0 ? -360 : 0 }}
+                exit={reduce ? undefined : { opacity: 0, scale: 0.7, rotate: 20 }}
+                transition={{ duration: loopCount > 0 ? 0.65 : 0.22, ease: [0.22, 1, 0.36, 1] }}
               >
-                <span className="text-[11px]">z</span>
-                <span className="text-[9px] opacity-80">z</span>
-                <span className="text-[7.5px] opacity-60">z</span>
+                <OrigamiPlaneSvg />
+              </motion.div>
+            ) : (
+              <motion.div
+                key="monkey"
+                initial={reduce ? false : { opacity: 0, scale: 0.7, rotate: -15 }}
+                animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                exit={reduce ? undefined : { opacity: 0, scale: 0.7, rotate: 15 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <ClimbingMonkeySvg
+                  climbStep={climbStep}
+                  isClimbing={isClimbing && !reduce}
+                />
               </motion.div>
             )}
           </AnimatePresence>
-
-          {/* Context-Aware Thought Bubble */}
-          <AnimatePresence mode="wait">
-            {mood === "coding" && !isAsleep && !bubble && (
-              <motion.div
-                key={currentThought.text}
-                initial={reduce ? { opacity: 1 } : { opacity: 0, scale: 0.9, y: 4 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: -5 }}
-                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                className="absolute -top-9 left-1/2 -translate-x-1/2 pointer-events-none z-50 whitespace-nowrap"
-              >
-                <div
-                  className={`relative px-2.5 py-1 rounded-lg border text-[10px] font-mono font-medium shadow-xs backdrop-blur-xs flex items-center gap-1.5 leading-tight ${bubbleTintClass}`}
-                >
-                  <span>{currentThought.text}</span>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* Interactive Character Trigger */}
-          <button
-            type="button"
-            data-mascot-control="true"
-            onClick={handleMascotDirectClick}
-            aria-label={
-              isAsleep
-                ? "Go Gopher mascot is sleeping. Click to wake up."
-                : `Go Gopher mascot says: ${currentThought.text}. Click to cheer.`
-            }
-            title={
-              isAsleep
-                ? "Sleeping... (Click to wake up)"
-                : `${currentThought.text} (Click to cheer!)`
-            }
-            className="pointer-events-auto cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 rounded-xl relative w-full h-full flex items-center justify-center"
-            style={{ transform: `scaleX(${facing})` }}
-          >
-            <GopherCharacter
-              mood={mood}
-              emotion={emotion}
-              isAsleep={isAsleep}
-              isBlinking={isBlinking}
-              reduce={reduce}
-            />
-          </button>
-
-          {/* Sleep / Wake Toggle on Hover */}
-          <div
-            className={`absolute -bottom-5 left-1/2 -translate-x-1/2 transition-opacity duration-200 pointer-events-auto flex items-center ${
-              isAsleep ? "opacity-100" : "opacity-0 group-hover/mascot:opacity-100"
-            }`}
-          >
-            <button
-              type="button"
-              data-mascot-control="true"
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsAsleep((p) => !p);
-              }}
-              className="px-2 py-0.5 rounded-md text-[9.5px] font-mono font-medium text-zinc-700 bg-white/95 border border-zinc-200/90 shadow-xs hover:bg-zinc-50 hover:text-zinc-950 hover:border-zinc-300 transition-all cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-zinc-950"
-            >
-              {isAsleep ? "Wake Up" : "Take a Nap"}
-            </button>
-          </div>
-        </div>
+        </motion.button>
       </motion.div>
     </div>
   );
