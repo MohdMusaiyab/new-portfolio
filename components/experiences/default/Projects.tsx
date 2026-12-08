@@ -123,6 +123,7 @@ const PROJECT_BACKDROPS = [
 function ProjectCard({ project, idx }: { project: ProjectItem; idx: number }) {
   const reduce = useReducedMotion();
   const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [showDetails, setShowDetails] = useState(false);
 
   const images = project.images || [];
   const currentImage = images[activeImageIdx] || images[0] || null;
@@ -140,11 +141,11 @@ function ProjectCard({ project, idx }: { project: ProjectItem; idx: number }) {
       animate={{ opacity: 1, y: 0 }}
       exit={reduce ? undefined : { opacity: 0, scale: 0.98 }}
       transition={{ duration: 0.35, delay: Math.min(idx * 0.05, 0.2) }}
-      className="group relative rounded-2xl border border-zinc-200/80 bg-white overflow-hidden flex flex-col justify-between transition-all duration-300 hover:border-zinc-300 hover:shadow-xs"
+      className="group relative rounded-xl sm:rounded-2xl border border-zinc-200/80 bg-white overflow-hidden flex flex-col transition-all duration-300 hover:border-zinc-300 hover:shadow-xs"
     >
-      <div>
+      <div className="flex-1 flex flex-col">
         {/* Visual Preview Frame with Layered Emerging Image Backdrop */}
-        <div className="relative w-full h-52 sm:h-56 bg-zinc-50/80 overflow-hidden border-b border-zinc-100 flex items-center justify-center p-3 sm:p-4">
+        <div className="relative w-full h-44 sm:h-52 bg-zinc-50/80 overflow-hidden border-b border-zinc-100 flex items-center justify-center p-2.5 sm:p-3.5">
           {/* Emerging Image Backdrop (reveals from behind on hover, stays z-0) */}
           <div
             className="absolute inset-1.5 sm:inset-2 rounded-xl overflow-hidden pointer-events-none transition-all duration-500 ease-out transform scale-95 opacity-25 group-hover:scale-100 group-hover:opacity-90 z-0 border border-zinc-200/50"
@@ -199,14 +200,14 @@ function ProjectCard({ project, idx }: { project: ProjectItem; idx: number }) {
           )}
         </div>
 
-        {/* Compact Content: Title, One-Liner, and Skills */}
-        <div className="p-5 sm:p-6 space-y-3">
+        {/* Compact Content: Title, One-Liner, Key Highlights & Skills */}
+        <div className="flex-1 flex flex-col p-4 sm:p-5 pb-3 sm:pb-3.5 space-y-2">
           <div className="flex items-start justify-between gap-2">
             <a
               href={primaryUrl}
               target="_blank"
               rel="noreferrer"
-              className="group/title inline-flex items-center gap-1.5 text-base sm:text-lg font-semibold tracking-tight text-zinc-950 hover:text-zinc-700 transition-colors"
+              className="group/title inline-flex items-center gap-1.5 text-[15px] sm:text-lg font-semibold tracking-tight text-zinc-950 hover:text-zinc-700 transition-colors"
             >
               <span>{project.name}</span>
               <ArrowUpRight
@@ -216,27 +217,61 @@ function ProjectCard({ project, idx }: { project: ProjectItem; idx: number }) {
             </a>
           </div>
 
-          <p className="text-sm text-zinc-600 leading-relaxed font-sans">
+          <p className="text-[13px] sm:text-sm text-zinc-600 leading-snug sm:leading-relaxed font-sans">
             {project.description}
           </p>
 
-          {/* Architectural Key Highlights */}
+          {/* Collapsible Architectural Key Highlights (hidden by default for scannability) */}
           {Array.isArray(project.keyPoints) && project.keyPoints.length > 0 && (
-            <ul className="space-y-1.5 pt-1 text-xs text-zinc-600 font-sans list-none m-0 p-0">
-              {project.keyPoints.slice(0, 3).map((point, pIdx) => (
-                <li key={pIdx} className="flex items-start gap-2 leading-relaxed">
-                  <span
-                    className="w-1.5 h-1.5 rounded-full bg-zinc-300 mt-1.5 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span>{point}</span>
-                </li>
-              ))}
-            </ul>
+            <div>
+              <button
+                type="button"
+                onClick={() => setShowDetails((prev) => !prev)}
+                aria-expanded={showDetails}
+                className="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-zinc-500 hover:text-zinc-950 transition-colors cursor-pointer select-none"
+              >
+                <span>
+                  {showDetails
+                    ? "Hide highlights"
+                    : `Highlights (${project.keyPoints.length})`}
+                </span>
+                <ChevronDown
+                  size={13}
+                  className={`transition-transform duration-200 ${
+                    showDetails ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              <AnimatePresence initial={false}>
+                {showDetails && (
+                  <motion.ul
+                    initial={reduce ? false : { opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={reduce ? undefined : { opacity: 0, height: 0 }}
+                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                    className="overflow-hidden space-y-1.5 pt-2 text-xs text-zinc-600 font-sans list-none m-0 p-0"
+                  >
+                    {project.keyPoints.map((point, pIdx) => (
+                      <li
+                        key={pIdx}
+                        className="flex items-start gap-2 leading-snug"
+                      >
+                        <span
+                          className="w-1 h-1 rounded-full bg-zinc-400 mt-1.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </motion.ul>
+                )}
+              </AnimatePresence>
+            </div>
           )}
 
           {/* Clean Tech Skill Chips with Authentic Brand Icons and Spring Hover Physics */}
-          <div className="pt-1 flex flex-wrap gap-1.5">
+          <div className="mt-auto pt-2 flex flex-wrap gap-1 sm:gap-1.5">
             {project.techStack.map((tech) => {
               const meta = TECH_META_MAP[tech] || {
                 icon: FaCode,
@@ -247,13 +282,13 @@ function ProjectCard({ project, idx }: { project: ProjectItem; idx: number }) {
               return (
                 <span
                   key={tech}
-                  className="group/tech relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono font-medium bg-white text-zinc-700 border border-zinc-200/90 shadow-2xs hover:border-zinc-300 hover:bg-zinc-50/70 hover:shadow-xs hover:-translate-y-0.5 transition-all duration-200 cursor-default select-none"
+                  className="group/tech relative inline-flex items-center gap-1 sm:gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md text-[10.5px] sm:text-[11px] font-mono font-medium bg-white text-zinc-700 border border-zinc-200/90 shadow-2xs hover:border-zinc-300 hover:bg-zinc-50/70 hover:shadow-xs hover:-translate-y-0.5 transition-all duration-200 cursor-default select-none"
                 >
                   <span
                     className="inline-flex items-center justify-center transition-transform duration-200 ease-out group-hover/tech:scale-125 group-hover/tech:-rotate-6"
                     style={{ color: meta.color }}
                   >
-                    <Icon className="w-3 h-3 shrink-0" />
+                    <Icon className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
                   </span>
                   <span className="group-hover/tech:text-zinc-950 transition-colors">
                     {tech}
@@ -265,8 +300,8 @@ function ProjectCard({ project, idx }: { project: ProjectItem; idx: number }) {
         </div>
       </div>
 
-      {/* Direct Clean Actions (No redundancy) */}
-      <div className="px-5 sm:px-6 pb-5 pt-3 border-t border-zinc-100 flex items-center justify-between gap-3 bg-zinc-50/20 text-xs font-mono">
+      {/* Direct Clean Actions (Compact footer) */}
+      <div className="px-4 sm:px-5 py-2.5 sm:py-3 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 bg-zinc-50/30 text-xs font-mono">
         <div className="flex items-center gap-3">
           {project.liveSite && (
             <a

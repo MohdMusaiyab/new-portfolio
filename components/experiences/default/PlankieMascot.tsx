@@ -1,13 +1,13 @@
 "use client";
 
 /**
- * Editorial Ink Origami Plane ↔ Climbing Monkey Mascot (Tablet & Desktop Only)
+ * Editorial Ink Origami Plane ↔ Climbing Spider Mascot (Tablet & Desktop Only)
  *
  * Starts as a crisp monochrome-ink & emerald origami paper plane that glides
  * along the right margin rail and banks with scroll velocity. Clicking the
- * plane transforms it into an editorial-ink monkey clinging to the vertical
- * rail that actively climbs up and down (alternating arms, legs, and tail
- * sway) as you scroll. Click again to fold back into the origami plane.
+ * plane transforms it into an editorial-ink spider suspended on the vertical
+ * silk rail that wiggles its legs and climbs/rappels as you scroll. Click
+ * again to fold back into the origami plane.
  */
 
 import React, {
@@ -26,7 +26,7 @@ import {
 } from "framer-motion";
 import { useToast } from "@/store/useToast";
 
-type MascotMode = "plane" | "monkey";
+type MascotMode = "plane" | "spider";
 
 function subscribeTabletOrDesktop(callback: () => void) {
   if (typeof window === "undefined") return () => {};
@@ -88,180 +88,129 @@ function OrigamiPlaneSvg() {
 }
 
 /**
- * Editorial ink monkey clinging to the vertical rail (x = 24 in 48×56 viewBox).
- * Alternates arm/leg reach based on `climbStep` (0 | 1) while scrolling.
+ * Minimalist editorial-ink spider suspended upside-down on the vertical rail (x = 24).
+ * Alternates its 8 articulated legs based on `climbStep` (0 | 1) while scrolling.
  */
-function ClimbingMonkeySvg({
-  climbStep,
-  isClimbing,
-}: {
-  climbStep: 0 | 1;
-  isClimbing: boolean;
-}) {
-  const leftArmUp = climbStep === 0;
-  const rightArmUp = climbStep === 1;
+function ClimbingSpiderSvg({ climbStep }: { climbStep: 0 | 1 }) {
+  const stepA = climbStep === 0;
 
   return (
     <svg
       width="48"
-      height="56"
-      viewBox="0 0 48 56"
+      height="54"
+      viewBox="0 0 48 54"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className="drop-shadow-[0_4px_10px_rgba(9,9,11,0.1)]"
       aria-hidden="true"
     >
-      {/* Curled expressive tail */}
-      <motion.path
-        d="M19 37C11 38 7 32 9.5 27C11 24 14 25 13.5 27.5"
+      {/* Silk thread anchor into top of abdomen */}
+      <line
+        x1="24"
+        y1="0"
+        x2="24"
+        y2="11"
         stroke="#09090b"
-        strokeWidth="2"
-        strokeLinecap="round"
-        fill="none"
-        animate={{
-          rotate: isClimbing ? [0, -10, 8, 0] : [0, 5, 0],
-        }}
-        transition={{
-          duration: isClimbing ? 0.35 : 2.6,
-          repeat: Infinity,
-          ease: "easeInOut",
-        }}
-        style={{ originX: "19px", originY: "37px" }}
+        strokeWidth="1.4"
+        strokeDasharray="2.5 2.5"
       />
 
-      {/* Back / Right Arm reaching up or holding rail at x=24 */}
+      {/* Left 4 articulated legs */}
       <path
-        d={
-          rightArmUp
-            ? "M28 24C31 18 28 11 24 9"
-            : "M28 25C31 23 29 19 24 18"
-        }
+        d={stepA ? "M18 22L10 15L6 20" : "M18 22L11 18L7 24"}
         stroke="#09090b"
-        strokeWidth="2.1"
+        strokeWidth="1.75"
         strokeLinecap="round"
+        strokeLinejoin="round"
       />
-      {/* Right hand grip */}
-      <circle
-        cx="24"
-        cy={rightArmUp ? 9 : 18}
-        r="2"
-        fill="#ffffff"
+      <path
+        d={stepA ? "M17 26L8 24L5 30" : "M17 26L9 21L6 26"}
         stroke="#09090b"
-        strokeWidth="1.6"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d={stepA ? "M17 30L9 32L7 39" : "M17 30L8 29L6 35"}
+        stroke="#09090b"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d={stepA ? "M19 34L12 40L11 46" : "M19 34L11 37L9 43"}
+        stroke="#09090b"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
 
-      {/* Left & Right Legs alternating climb */}
+      {/* Right 4 articulated legs (mirrored & alternating) */}
       <path
-        d={
-          leftArmUp
-            ? "M20 38C18 42 20 45 24 46"
-            : "M20 38C17 44 19 49 24 50"
-        }
+        d={stepA ? "M30 22L37 18L41 24" : "M30 22L38 15L42 20"}
         stroke="#09090b"
-        strokeWidth="2.1"
+        strokeWidth="1.75"
         strokeLinecap="round"
+        strokeLinejoin="round"
       />
       <path
-        d={
-          rightArmUp
-            ? "M26 38C28 42 27 45 24 46"
-            : "M26 38C29 44 27 49 24 50"
-        }
+        d={stepA ? "M31 26L39 21L42 26" : "M31 26L40 24L43 30"}
         stroke="#09090b"
-        strokeWidth="2.1"
+        strokeWidth="1.75"
         strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d={stepA ? "M31 30L40 29L42 35" : "M31 30L39 32L41 39"}
+        stroke="#09090b"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d={stepA ? "M29 34L37 37L39 43" : "M29 34L36 40L37 46"}
+        stroke="#09090b"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
 
-      {/* Torso */}
+      {/* Abdomen (upper body) */}
       <ellipse
-        cx="23"
-        cy="31"
-        rx="6.2"
-        ry="8.2"
-        fill="#ffffff"
+        cx="24"
+        cy="20"
+        rx="8.5"
+        ry="9.5"
+        fill="#09090b"
         stroke="#09090b"
-        strokeWidth="1.8"
+        strokeWidth="1.5"
       />
-      {/* Belly patch */}
-      <ellipse cx="23.3" cy="31.5" rx="3.5" ry="5.2" fill="#f4f4f5" />
-
-      {/* Emerald editorial scarf / collar */}
+      {/* Subtle emerald editorial accent mark on abdomen */}
       <path
-        d="M18 24.5C21 26.2 25 26.2 28 24.5"
-        stroke="#10b981"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M27.5 24.8L31.5 27.2"
-        stroke="#10b981"
-        strokeWidth="2"
-        strokeLinecap="round"
+        d="M21.5 17.5L26.5 17.5L24 21L26.5 24.5L21.5 24.5L24 21Z"
+        fill="#10b981"
       />
 
-      {/* Ears */}
-      <circle
-        cx="15"
-        cy="17.5"
-        r="3.2"
-        fill="#f4f4f5"
-        stroke="#09090b"
-        strokeWidth="1.6"
-      />
-      <circle
-        cx="31"
-        cy="17.5"
-        r="3.2"
-        fill="#f4f4f5"
-        stroke="#09090b"
-        strokeWidth="1.6"
-      />
-
-      {/* Head */}
-      <circle
-        cx="23"
-        cy="17.5"
-        r="7.4"
-        fill="#ffffff"
-        stroke="#09090b"
-        strokeWidth="1.8"
-      />
-      {/* Face mask / muzzle */}
-      <ellipse cx="23" cy="19.5" rx="5.2" ry="3.8" fill="#f4f4f5" />
-
-      {/* Eyes */}
-      <circle cx="20.6" cy="16.5" r="1.2" fill="#09090b" />
-      <circle cx="25.4" cy="16.5" r="1.2" fill="#09090b" />
-
-      {/* Nose & cheerful smile */}
-      <circle cx="23" cy="18.6" r="0.8" fill="#09090b" />
-      <path
-        d="M21.2 20.6C22.2 21.6 23.8 21.6 24.8 20.6"
-        stroke="#09090b"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-      />
-
-      {/* Front / Left Arm reaching up or holding rail at x=24 */}
-      <path
-        d={
-          leftArmUp
-            ? "M18 24C14 18 18 11 24 9"
-            : "M18 25C15 23 17 19 24 18"
-        }
-        stroke="#09090b"
-        strokeWidth="2.1"
-        strokeLinecap="round"
-      />
-      {/* Left hand grip */}
+      {/* Head / Cephalothorax */}
       <circle
         cx="24"
-        cy={leftArmUp ? 9 : 18}
-        r="2"
+        cy="33"
+        r="5.8"
         fill="#ffffff"
         stroke="#09090b"
-        strokeWidth="1.6"
+        strokeWidth="1.75"
       />
+
+      {/* Friendly expressive eyes */}
+      <circle cx="21.7" cy="33.2" r="1.45" fill="#09090b" />
+      <circle cx="26.3" cy="33.2" r="1.45" fill="#09090b" />
+      {/* Tiny eye catchlights */}
+      <circle cx="22.1" cy="32.7" r="0.45" fill="#ffffff" />
+      <circle cx="26.7" cy="32.7" r="0.45" fill="#ffffff" />
+
+      {/* Cute tiny side eyes */}
+      <circle cx="19.5" cy="31.5" r="0.7" fill="#09090b" />
+      <circle cx="28.5" cy="31.5" r="0.7" fill="#09090b" />
     </svg>
   );
 }
@@ -314,7 +263,7 @@ export default function PlankieMascot() {
   }, []);
 
   const handleToggleMode = useCallback(() => {
-    setMode((prev) => (prev === "plane" ? "monkey" : "plane"));
+    setMode((prev) => (prev === "plane" ? "spider" : "plane"));
     if (loopTimeoutRef.current) clearTimeout(loopTimeoutRef.current);
     setIsLooping(true);
     loopTimeoutRef.current = setTimeout(() => {
@@ -333,7 +282,7 @@ export default function PlankieMascot() {
     return () => clearTimeout(timer);
   }, [latestToastId, isTabletOrDesktop, triggerCelebration]);
 
-  // Track scroll progress, plane banking, and monkey climbing stride
+  // Track scroll progress, plane banking, and spider leg stride
   useEffect(() => {
     if (!isTabletOrDesktop) return;
 
@@ -362,9 +311,9 @@ export default function PlankieMascot() {
           setShowTrail(false);
         }, 260);
 
-        // Monkey climbing stride: alternate limbs every ~26px scrolled
+        // Spider leg stride: alternate legs every ~24px scrolled
         climbDistanceRef.current += Math.abs(delta);
-        if (climbDistanceRef.current >= 26) {
+        if (climbDistanceRef.current >= 24) {
           climbDistanceRef.current = 0;
           setClimbStep((s) => (s === 0 ? 1 : 0));
         }
@@ -395,10 +344,10 @@ export default function PlankieMascot() {
       className="hidden md:block fixed right-5 lg:right-8 top-0 bottom-0 z-40 pointer-events-none select-none"
       aria-hidden="true"
     >
-      {/* Editorial vertical rail / climbing rope */}
+      {/* Editorial vertical rail / spider silk line */}
       <div className="absolute right-[23px] top-[16%] bottom-[18%] w-px bg-gradient-to-b from-transparent via-zinc-300/90 to-transparent" />
 
-      {/* Gliding / Climbing Mascot */}
+      {/* Gliding Plane / Rappelling Spider */}
       <motion.div
         style={{ top: railTop }}
         className="absolute right-0 -translate-y-1/2 pointer-events-auto"
@@ -408,16 +357,16 @@ export default function PlankieMascot() {
           onClick={handleToggleMode}
           aria-label={
             mode === "plane"
-              ? "Transform origami plane into climbing monkey"
-              : "Transform climbing monkey back into origami plane"
+              ? "Transform origami plane into climbing spider"
+              : "Transform climbing spider back into origami plane"
           }
           title={
             mode === "plane"
-              ? "Click to transform into a climbing monkey"
+              ? "Click to transform into a climbing spider"
               : "Click to fold back into an origami plane"
           }
           style={
-            reduce || mode === "monkey" ? undefined : { rotate: bankAngle }
+            reduce || mode === "spider" ? undefined : { rotate: bankAngle }
           }
           animate={
             reduce
@@ -425,8 +374,12 @@ export default function PlankieMascot() {
               : mode === "plane"
                 ? { y: isLooping ? [0, -14, 0] : [0, -4, 0] }
                 : {
-                    y: isLooping ? [0, -10, 0] : isClimbing ? [0, -2, 0] : 0,
-                    rotate: isClimbing ? (climbStep === 0 ? -3 : 3) : 0,
+                    y: isLooping ? [0, -10, 0] : isClimbing ? [0, -1.5, 0] : 0,
+                    rotate: isClimbing
+                      ? climbStep === 0
+                        ? -3
+                        : 3
+                      : [-2, 2, -2],
                   }
           }
           transition={
@@ -434,7 +387,9 @@ export default function PlankieMascot() {
               ? { duration: 0.55, ease: [0.16, 1, 0.3, 1] }
               : mode === "plane"
                 ? { duration: 3.2, repeat: Infinity, ease: "easeInOut" }
-                : { duration: 0.22, ease: "easeOut" }
+                : isClimbing
+                  ? { duration: 0.18, ease: "easeOut" }
+                  : { duration: 3.4, repeat: Infinity, ease: "easeInOut" }
           }
           whileHover={reduce ? undefined : { scale: 1.08 }}
           whileTap={reduce ? undefined : { scale: 0.92 }}
@@ -465,7 +420,7 @@ export default function PlankieMascot() {
             )}
           </AnimatePresence>
 
-          {/* Morphing transition between Origami Plane and Climbing Monkey */}
+          {/* Morphing transition between Origami Plane and Climbing Spider */}
           <AnimatePresence mode="wait" initial={false}>
             {mode === "plane" ? (
               <motion.div
@@ -477,24 +432,32 @@ export default function PlankieMascot() {
                       ? { rotate: 0, scale: 0.95 }
                       : { opacity: 0, scale: 0.75, rotate: -18 }
                 }
-                animate={{ opacity: 1, scale: 1, rotate: loopCount > 0 ? -360 : 0 }}
-                exit={reduce ? undefined : { opacity: 0, scale: 0.7, rotate: 20 }}
-                transition={{ duration: loopCount > 0 ? 0.65 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+                animate={{
+                  opacity: 1,
+                  scale: 1,
+                  rotate: loopCount > 0 ? -360 : 0,
+                }}
+                exit={
+                  reduce ? undefined : { opacity: 0, scale: 0.7, rotate: 20 }
+                }
+                transition={{
+                  duration: loopCount > 0 ? 0.65 : 0.22,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
               >
                 <OrigamiPlaneSvg />
               </motion.div>
             ) : (
               <motion.div
-                key="monkey"
-                initial={reduce ? false : { opacity: 0, scale: 0.7, rotate: -15 }}
-                animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                exit={reduce ? undefined : { opacity: 0, scale: 0.7, rotate: 15 }}
+                key="spider"
+                initial={
+                  reduce ? false : { opacity: 0, scale: 0.7, y: -10 }
+                }
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={reduce ? undefined : { opacity: 0, scale: 0.7, y: 8 }}
                 transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
               >
-                <ClimbingMonkeySvg
-                  climbStep={climbStep}
-                  isClimbing={isClimbing && !reduce}
-                />
+                <ClimbingSpiderSvg climbStep={climbStep} />
               </motion.div>
             )}
           </AnimatePresence>
