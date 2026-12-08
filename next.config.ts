@@ -16,6 +16,18 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "t4.ftcdn.net",
       },
+      {
+        protocol: "https",
+        hostname: "images.unsplash.com",
+      },
+      {
+        protocol: "https",
+        hostname: "upstash.com",
+      },
+      {
+        protocol: "https",
+        hostname: "**.upstash.com",
+      },
     ],
   },
 };

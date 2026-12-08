@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import Hero from "./Hero";
 import Experience from "./Experience";
 import Projects from "./Projects";
@@ -12,21 +11,15 @@ import PlankieMascot from "./PlankieMascot";
 
 export default function DefaultExperienceLayout() {
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.6, ease: "easeInOut" }}
-      className="w-full"
-    >
+    <div className="w-full">
       <Hero />
-      <Experience />
       <Projects />
       <DefaultGithubActivity />
-      <Education />
+      <Experience />
       <Skills />
+      <Education />
       <Contact />
       <PlankieMascot />
-    </motion.div>
+    </div>
   );
 }

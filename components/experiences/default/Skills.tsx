@@ -1,29 +1,15 @@
 "use client";
 
-/**
- * Skills Section (Default / Light Theme)
- * 
- * Aesthetic:
- *   - Unified Dossier Sheet: Single high-density, framed technical blueprint
- *     with clean domain rows.
- *   - Dark-green ink (#2b3a2f), low roundedness (rounded-md), hard offset shadows.
- *   - Full Mobile Responsiveness: Clean stacked headers on small screens, seamless wrapping,
- *     and touch-friendly interactive targets.
- *   - Authentic Brand Glyphs: Official vector brand icons mapped for every skill.
- *   - Tactile Micro-Interactions: Spring physics, micro-tilts, and river banner pastel floods on hover.
- */
-
-import React, { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import skillsData from "@/app/data/skills.json";
 import {
-  Wrench,
   Code2,
   Server,
   Database,
   Boxes,
   Layout,
   Cpu,
+  Bot,
 } from "lucide-react";
 import type { IconType } from "react-icons";
 import {
@@ -45,6 +31,8 @@ import {
   SiExpress,
   SiGin,
   SiSocketdotio,
+  SiGooglegemini,
+  SiGithubcopilot,
 } from "react-icons/si";
 import {
   FaNodeJs,
@@ -56,55 +44,72 @@ import {
   FaDiagramProject,
   FaCode,
   FaNetworkWired,
+  FaRobot,
 } from "react-icons/fa6";
 
-const INK = "#2b3a2f";
+interface SkillItemMeta {
+  icon: IconType;
+  color: string;
+}
 
-/* Palette matching the cartoon builder river banner */
-const BANNER_COLORS = [
-  "#ffd23f", // Sun Yellow
-  "#4fb3d9", // River Blue
-  "#a8d672", // Foliage Green
-  "#ff9aa2", // Blossom Coral
-  "#f4a259", // Warm Peach
-  "#c77dff", // Lavender
-  "#bfe8f2", // Fresh Mint
-];
+const SKILL_META: Record<string, SkillItemMeta> = {
+  // Programming Languages
+  "Go (Golang)": { icon: SiGo, color: "#00ADD8" },
+  "TypeScript": { icon: SiTypescript, color: "#3178C6" },
+  "JavaScript": { icon: SiJavascript, color: "#D97706" }, // Warm deep amber/gold for crisp contrast on light background
+  "C++": { icon: SiCplusplus, color: "#00599C" },
+  "SQL": { icon: FaDatabase, color: "#336791" },
 
-/* Icon map associating every skill with its authentic vector brand glyph */
-const SKILL_ICON_MAP: Record<string, IconType> = {
-  "Go (Golang)": SiGo,
-  "TypeScript": SiTypescript,
-  "JavaScript": SiJavascript,
-  "C++": SiCplusplus,
-  "SQL": FaDatabase,
-  "Gin Gonic": SiGin,
-  "Node.js": FaNodeJs,
-  "Express.js": SiExpress,
-  "WebSockets": SiSocketdotio,
-  "RESTful APIs": FaNetworkWired,
-  "PostgreSQL": SiPostgresql,
-  "MongoDB": SiMongodb,
-  "MySQL": SiMysql,
-  "GORM": SiGo,
-  "Prisma ORM": SiPrisma,
-  "Docker": SiDocker,
-  "AWS S3": FaAws,
-  "Git / GitHub Actions": FaGitAlt,
-  "Postman": SiPostman,
-  "Linux / Bash": SiLinux,
-  "React.js": SiReact,
-  "React.JS": SiReact,
-  "Next.js": SiNextdotjs,
-  "Redux Toolkit": SiRedux,
-  "Tailwind CSS": SiTailwindcss,
-  "System Design": FaDiagramProject,
-  "RBAC Security": FaShieldHalved,
-  "Multi-tenant Architecture": FaServer,
-  "DSA": FaCode,
+  // Backend Development
+  "Gin Gonic": { icon: SiGin, color: "#00ADD8" },
+  "Node.js": { icon: FaNodeJs, color: "#5FA04E" },
+  "Express.js": { icon: SiExpress, color: "#18181B" },
+  "WebSockets": { icon: SiSocketdotio, color: "#0A0A0A" },
+  "RESTful APIs": { icon: FaNetworkWired, color: "#0284C7" },
+
+  // Databases & ORM
+  "PostgreSQL": { icon: SiPostgresql, color: "#4169E1" },
+  "MongoDB": { icon: SiMongodb, color: "#13AA52" },
+  "MySQL": { icon: SiMysql, color: "#00758F" },
+  "GORM": { icon: SiGo, color: "#00ADD8" },
+  "Prisma ORM": { icon: SiPrisma, color: "#2D3748" },
+
+  // DevOps & Tools
+  "Docker": { icon: SiDocker, color: "#2496ED" },
+  "AWS S3": { icon: FaAws, color: "#FF9900" },
+  "Git / GitHub Actions": { icon: FaGitAlt, color: "#F05032" },
+  "Postman": { icon: SiPostman, color: "#FF6C37" },
+  "Linux / Bash": { icon: SiLinux, color: "#CA8A04" },
+
+  // Frontend Development
+  "React.js": { icon: SiReact, color: "#087EA4" },
+  "React.JS": { icon: SiReact, color: "#087EA4" },
+  "Next.js": { icon: SiNextdotjs, color: "#09090B" },
+  "Redux Toolkit": { icon: SiRedux, color: "#764ABC" },
+  "Tailwind CSS": { icon: SiTailwindcss, color: "#06B6D4" },
+
+  // Architecture & Core
+  "System Design": { icon: FaDiagramProject, color: "#6366F1" },
+  "RBAC Security": { icon: FaShieldHalved, color: "#10B981" },
+  "Multi-tenant Architecture": { icon: FaServer, color: "#8B5CF6" },
+  "DSA": { icon: FaCode, color: "#EC4899" },
+
+  // AI & Intelligence
+  "Google Gemini API": { icon: SiGooglegemini, color: "#1A73E8" },
+  "AI Integration": { icon: FaRobot, color: "#7C3AED" },
+  "GitHub Copilot": { icon: SiGithubcopilot, color: "#09090B" },
 };
 
-/* Semantic domain icons for category rows */
+const CATEGORY_DISPLAY_NAMES: Record<string, string> = {
+  "Programming Languages": "Languages",
+  "Backend Development": "Backend",
+  "Databases and ORM": "Databases & ORM",
+  "DevOps and Tools": "DevOps & Cloud",
+  "Frontend Development": "Frontend",
+  "Core Competencies": "Architecture",
+  "AI & Intelligence": "AI & Intelligence",
+};
+
 const CATEGORY_ICON_MAP: Record<
   string,
   React.ComponentType<{ size?: number; className?: string }>
@@ -115,128 +120,79 @@ const CATEGORY_ICON_MAP: Record<
   "DevOps and Tools": Boxes,
   "Frontend Development": Layout,
   "Core Competencies": Cpu,
+  "AI & Intelligence": Bot,
 };
 
-type SkillBadgeProps = {
-  name: string;
-  colorIndex: number;
-};
-
-function SkillBadge({ name, colorIndex }: SkillBadgeProps) {
+export default function Skills() {
   const reduce = useReducedMotion();
-  const [isHovered, setIsHovered] = useState(false);
-
-  const IconComponent = SKILL_ICON_MAP[name];
-  const color = BANNER_COLORS[colorIndex % BANNER_COLORS.length];
-  // Alternating subtle micro-tilts (-2 to 2 degrees)
-  const tilt = ((colorIndex % 5) - 2) * 1.0;
 
   return (
-    <motion.div
-      whileHover={
-        reduce
-          ? {}
-          : {
-              y: -2.5,
-              scale: 1.03,
-              rotate: tilt,
-            }
-      }
-      whileTap={{ scale: 0.96 }}
-      transition={{ type: "spring", stiffness: 450, damping: 16 }}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      className="group relative inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-md border text-[11px] sm:text-xs font-mono font-bold transition-all duration-150 cursor-pointer sm:cursor-default select-none shadow-[1.5px_1.5px_0_0_#2b3a2f]"
-      style={{
-        borderColor: INK,
-        backgroundColor: isHovered ? color : "#ffffff",
-        color: INK,
-        boxShadow: isHovered
-          ? "2.5px 2.5px 0 0 #2b3a2f"
-          : "1.5px 1.5px 0 0 #2b3a2f",
-      }}
-    >
-      {IconComponent && (
-        <IconComponent className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 transition-transform duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-110" />
-      )}
-      <span className="whitespace-nowrap tracking-tight">{name}</span>
-    </motion.div>
-  );
-}
-
-export default function DefaultSkills() {
-  return (
-    <section
-      id="skills"
-      className="w-full py-14 sm:py-20 px-4 sm:px-6 bg-[#f8fafc] border-t border-[#2b3a2f]/10"
-    >
-      <div className="mx-auto max-w-5xl">
-        {/* Section Heading */}
-        <div className="flex items-center justify-between mb-8 pb-3 border-b border-[#2b3a2f]/15">
-          <div className="flex items-center gap-2.5">
-            <span
-              className="inline-flex items-center justify-center w-7 h-7 rounded-md border-2 bg-white text-[#2b3a2f] shadow-[2px_2px_0_0_#2b3a2f]"
-              style={{ borderColor: INK }}
-            >
-              <Wrench size={14} className="stroke-[2.2]" />
-            </span>
-            <h2 className="text-sm font-mono uppercase tracking-[0.18em] font-bold text-[#2b3a2f]">
-              Skills
-            </h2>
-          </div>
+    <section id="skills" className="w-full py-10 sm:py-14 bg-white border-b border-zinc-100">
+      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between pb-4 sm:pb-5 border-b border-zinc-100">
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-950 font-sans">
+            Skills
+          </h2>
         </div>
 
-        {/* Unified Dossier Sheet: Single framed container with clean domain rows */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-40px" }}
-          transition={{ duration: 0.35 }}
-          className="rounded-md border-2 bg-white text-[#2b3a2f] shadow-[2.5px_2.5px_0_0_#2b3a2f] overflow-hidden"
-          style={{ borderColor: INK }}
-        >
-          {/* Categorized Domain Rows inside the Single Sheet */}
-          <div className="divide-y divide-[#2b3a2f]/10">
-            {skillsData.skills.map((category, cIdx) => {
-              const CatIcon = CATEGORY_ICON_MAP[category.name] || Wrench;
-              const catColor = BANNER_COLORS[cIdx % BANNER_COLORS.length];
+        {/* Clean Horizontally Stacked Rows */}
+        <div className="mt-6 divide-y divide-zinc-100 border-b border-zinc-100">
+          {skillsData.skills.map((categoryGroup, idx) => {
+            const CategoryIcon = CATEGORY_ICON_MAP[categoryGroup.name] || Code2;
+            const displayName =
+              CATEGORY_DISPLAY_NAMES[categoryGroup.name] || categoryGroup.name;
 
-              return (
-                <div
-                  key={cIdx}
-                  className="p-3.5 sm:p-5 flex flex-col md:flex-row md:items-start gap-3 sm:gap-4 lg:gap-6 transition-colors duration-150 hover:bg-[#ffd23f]/[0.05]"
-                >
-                  {/* Domain Header Row: Left sidebar on desktop, top bar on mobile */}
-                  <div className="flex items-center gap-2.5 shrink-0 md:w-48 lg:w-52 pt-0.5">
-                    <span
-                      className="inline-flex items-center justify-center w-6 h-6 rounded border text-[#2b3a2f] shrink-0 shadow-[1px_1px_0_0_#2b3a2f] group-hover:scale-105 transition-transform"
-                      style={{ borderColor: INK, backgroundColor: catColor }}
-                    >
-                      <CatIcon size={12} className="stroke-[2.2]" />
-                    </span>
-                    <h3 className="text-xs sm:text-[12px] font-bold font-mono text-[#2b3a2f] tracking-tight uppercase truncate">
-                      {category.name}
-                    </h3>
+            return (
+              <motion.div
+                key={categoryGroup.name}
+                initial={reduce ? undefined : { opacity: 0, y: 8 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-20px" }}
+                transition={{ duration: 0.3, delay: idx * 0.04 }}
+                className="py-3.5 sm:py-4.5 first:pt-0 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 group"
+              >
+                {/* Horizontal Category Title with Icon */}
+                <div className="w-full sm:w-44 sm:shrink-0 flex items-center gap-2.5">
+                  <div className="p-1.5 rounded-md border border-zinc-200/80 bg-zinc-50 text-zinc-600 shadow-2xs group-hover:border-zinc-300 group-hover:text-zinc-950 transition-colors">
+                    <CategoryIcon size={14} />
                   </div>
-
-                  {/* Skills Badges: Full-width wrapping grid on mobile, inline flow on desktop */}
-                  <div className="flex-1 flex flex-wrap items-center gap-1.5 sm:gap-2 pt-0.5">
-                    {category.skills.map((skill, sIdx) => {
-                      const globalIndex = cIdx * 5 + sIdx;
-                      return (
-                        <SkillBadge
-                          key={sIdx}
-                          name={skill.name}
-                          colorIndex={globalIndex}
-                        />
-                      );
-                    })}
-                  </div>
+                  <span className="text-xs font-mono font-semibold uppercase tracking-wider text-zinc-600 group-hover:text-zinc-950 transition-colors">
+                    {displayName}
+                  </span>
                 </div>
-              );
-            })}
-          </div>
-        </motion.div>
+
+                {/* Horizontal Skill Pills Row */}
+                <div className="flex-1 flex flex-wrap gap-2 items-center">
+                  {categoryGroup.skills.map((skillItem) => {
+                    const skillName = skillItem.name;
+                    const meta = SKILL_META[skillName] || {
+                      icon: FaCode,
+                      color: "#71717A",
+                    };
+                    const IconComponent = meta.icon;
+
+                    return (
+                      <span
+                        key={skillName}
+                        className="group/skill relative inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-zinc-200/90 bg-white text-xs font-mono font-medium text-zinc-800 transition-all duration-200 shadow-2xs hover:border-zinc-300 hover:bg-zinc-50/70 hover:shadow-xs hover:-translate-y-0.5 cursor-default select-none"
+                      >
+                        <span
+                          className="inline-flex items-center justify-center transition-transform duration-200 ease-out group-hover/skill:scale-125 group-hover/skill:-rotate-6"
+                          style={{ color: meta.color }}
+                        >
+                          <IconComponent className="w-3.5 h-3.5 shrink-0" />
+                        </span>
+                        <span className="group-hover/skill:text-zinc-950 transition-colors">
+                          {skillName}
+                        </span>
+                      </span>
+                    );
+                  })}
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

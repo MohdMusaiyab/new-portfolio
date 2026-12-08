@@ -1,4 +1,18 @@
 <svg width="32" height="32" viewBox="0 0 120 80" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M10 60V20L35 45L60 20V60 M60 60V20L85 45L110 20V60" stroke="#0D9488" stroke-width="12" stroke-linecap="square" stroke-linejoin="miter" />
-  <circle cx="115" cy="60" r="6" fill="#0D9488" />
+  <style>
+    .mm-stroke { stroke: #09090b; }
+    .mm-dot { fill: #10b981; }
+    @media (prefers-color-scheme: dark) {
+      .mm-stroke { stroke: #ffffff; }
+      .mm-dot { fill: #10b981; }
+    }
+  </style>
+  <path
+    class="mm-stroke"
+    d="M10 60V20L35 45L60 20V60 M60 60V20L85 45L110 20V60"
+    stroke-width="12"
+    stroke-linecap="square"
+    stroke-linejoin="miter"
+  />
+  <circle class="mm-dot" cx="115" cy="60" r="6" />
 </svg>
